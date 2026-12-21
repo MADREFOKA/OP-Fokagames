@@ -1,11 +1,19 @@
 import '../comun/estilos.css'
-import { StrictMode, useState, type ButtonHTMLAttributes } from 'react'
+import { StrictMode, useEffect, useState, type ButtonHTMLAttributes } from 'react'
 import { createRoot } from 'react-dom/client'
 import type { VistaControl } from '../../shared/protocolo'
 import { guardarPin, useConexion, type EstadoConexion } from '../comun/conexion'
 import { Inicio } from './Inicio'
+import { PanelChat } from './Chat'
 import { PanelFichas } from './Fichas'
+import { PanelPulsador } from './Pulsador'
+import { PanelDbf } from './Dbf'
+import { PanelPasapalabra } from './Pasapalabra'
+import { PanelQuizz } from './Quizz'
+import { PanelYonkoncurso } from './Yonkoncurso'
+import { PanelVotacion } from './Votacion'
 import { VistaPrevia } from './VistaPrevia'
+import { PanelDiseno } from './Diseno'
 
 export type Enviar = (juego: string | null, a: unknown) => void
 
@@ -67,17 +75,55 @@ function Panel() {
   return <Contenido v={vista} estado={estado} enviar={enviar} />
 }
 
+/** El último aviso del núcleo (timeout hecho, fallo…), unos segundos. */
+function Avisos({ avisos }: { avisos: VistaControl['sistema']['avisos'] }) {
+  const ultimo = avisos.at(-1)
+  const [visto, setVisto] = useState(0)
+  useEffect(() => {
+    if (!ultimo || ultimo.id === visto) return
+    const t = setTimeout(() => setVisto(ultimo.id), 7000)
+    return () => clearTimeout(t)
+  }, [ultimo, visto])
+  if (!ultimo || ultimo.id === visto || Date.now() - ultimo.cuando > 15000) return null
+  return (
+    <div role="status" className="panel fixed bottom-5 left-1/2 z-50 -translate-x-1/2 px-5 py-3 font-semibold">
+      {ultimo.texto}
+      <button className="ml-4 text-niebla" onClick={() => setVisto(ultimo.id)} aria-label="Cerrar aviso">
+        ✕
+      </button>
+    </div>
+  )
+}
+
+function puntoChat(c: VistaControl['sistema']['chat']) {
+  const est = [c.twitch.estado, c.kick.estado]
+  if (est.includes('conectado')) return 'bg-acierto'
+  if (est.some((e) => e === 'reconectando' || e === 'conectando' || e === 'esperando-codigo')) return 'bg-berry'
+  return 'bg-white/30'
+}
+
 function Contenido({ v, estado, enviar }: { v: VistaControl; estado: EstadoConexion; enviar: Enviar }) {
+  const [pagina, setPagina] = useState<'juego' | 'chat' | 'diseno'>('juego')
+  const verChat = pagina === 'chat'
+  const setVerChat = (x: boolean) => setPagina(x ? 'chat' : 'juego')
   const activo = v.juegos.find((j) => j.id === v.juego)
-  const elegir = (id: string | null) => enviar(null, { t: 'elegirJuego', id })
+  const elegir = (id: string | null) => {
+    setPagina('juego')
+    enviar(null, { t: 'elegirJuego', id })
+  }
   return (
     <div className="grid min-h-dvh grid-rows-[auto_1fr]">
       <header className="flex flex-wrap items-center gap-x-6 gap-y-2 border-b border-white/10 px-5 py-3">
-        <button className="font-display text-xl font-extrabold" onClick={() => elegir(null)}>
+        <button className="flex items-center gap-2 font-display text-xl font-extrabold" onClick={() => elegir(null)}>
+          <img src="logo.png" alt="" className="size-8" />
           <span className="texto-atardecer">OP-Fokagames</span>
         </button>
-        {activo && <span className="font-display text-lg font-semibold">{activo.nombre}</span>}
+        {(pagina !== 'juego' || activo) && <span className="font-display text-lg font-semibold">{pagina === 'chat' ? 'Chat' : pagina === 'diseno' ? 'Diseño de OBS' : activo!.nombre}</span>}
         <div className="ml-auto flex items-center gap-5">
+          <button className="flex items-center gap-2 text-sm text-niebla hover:text-papel" onClick={() => setVerChat(true)}>
+            <span className={`size-2.5 rounded-full ${puntoChat(v.sistema.chat)}`} aria-hidden />
+            Chat
+          </button>
           <span className="text-sm text-niebla" title="Fuentes de navegador de OBS conectadas">
             OBS: <strong className="text-papel">{v.sistema.pantallas.publica}</strong>
           </span>
@@ -88,13 +134,19 @@ function Contenido({ v, estado, enviar }: { v: VistaControl; estado: EstadoConex
         </div>
       </header>
 
-      <div className="grid min-h-0 content-start gap-4 p-4 lg:grid-cols-[13rem_1fr_24rem]">
+      <div className={`grid min-h-0 content-start gap-4 p-4 ${pagina === 'diseno' ? 'lg:grid-cols-[13rem_1fr]' : 'lg:grid-cols-[13rem_1fr_24rem]'}`}>
         <nav aria-label="Juegos" className="flex gap-2 overflow-x-auto lg:flex-col">
-          <BotonNav activo={v.juego === null} onClick={() => elegir(null)}>
+          <BotonNav activo={pagina === 'juego' && v.juego === null} onClick={() => elegir(null)}>
             Inicio
           </BotonNav>
+          <BotonNav activo={verChat} onClick={() => setVerChat(true)}>
+            Chat
+          </BotonNav>
+          <BotonNav activo={pagina === 'diseno'} onClick={() => setPagina('diseno')}>
+            Diseño de OBS
+          </BotonNav>
           {v.juegos.map((j) => (
-            <BotonNav key={j.id} activo={v.juego === j.id} disabled={!j.disponible} onClick={() => elegir(j.id)}>
+            <BotonNav key={j.id} activo={pagina === 'juego' && v.juego === j.id} disabled={!j.disponible} onClick={() => elegir(j.id)}>
               {j.nombre}
               {!j.disponible && <span className="ml-auto text-xs text-niebla">pronto</span>}
             </BotonNav>
@@ -102,14 +154,31 @@ function Contenido({ v, estado, enviar }: { v: VistaControl; estado: EstadoConex
         </nav>
 
         <main className="min-w-0">
-          {v.juego === null && <Inicio v={v} enviar={enviar} />}
-          {v.juego === 'fichas' && <PanelFichas v={v} enviar={enviar} />}
+          {pagina === 'diseno' ? (
+            <PanelDiseno v={v} enviar={enviar} />
+          ) : verChat ? (
+            <PanelChat v={v} enviar={enviar} />
+          ) : (
+            <>
+              {v.juego === null && <Inicio v={v} enviar={enviar} />}
+              {v.juego === 'fichas' && <PanelFichas v={v} enviar={enviar} />}
+              {v.juego === 'votacion' && <PanelVotacion v={v} enviar={enviar} />}
+              {v.juego === 'pulsador' && <PanelPulsador v={v} enviar={enviar} />}
+              {v.juego === 'yonkoncurso' && <PanelYonkoncurso v={v} enviar={enviar} />}
+              {v.juego === 'quizz' && <PanelQuizz v={v} enviar={enviar} />}
+              {v.juego === 'pasapalabra' && <PanelPasapalabra v={v} enviar={enviar} />}
+              {v.juego === 'davybackfight' && <PanelDbf v={v} enviar={enviar} />}
+            </>
+          )}
         </main>
 
-        <aside className="hidden lg:block">
-          <VistaPrevia />
-        </aside>
+        {pagina !== 'diseno' && (
+          <aside className="hidden lg:block">
+            <VistaPrevia />
+          </aside>
+        )}
       </div>
+      <Avisos avisos={v.sistema.avisos} />
     </div>
   )
 }

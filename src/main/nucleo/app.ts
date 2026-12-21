@@ -1,12 +1,18 @@
 /** Arranca el núcleo: configuración, datos, motor y servidor. Lo usan Electron y el modo sin ventana. */
+import { mkdirSync, readdirSync, writeFileSync } from 'node:fs'
 import { networkInterfaces } from 'node:os'
-import { join } from 'node:path'
+import { basename, join } from 'node:path'
 import QRCode from 'qrcode'
+import type { AccionChat } from '../../shared/chat'
 import type { MensajeCliente, MensajeServidor, Rol, Sistema } from '../../shared/protocolo'
 import { MODULOS } from '../../shared/juegos'
-import { Ajustes, escribirJson, leerJson, nuevoPin } from './config'
+import { CentroChat } from '../chat/centro'
+import { cofreSinCifrar, type Cofre } from '../chat/cofre'
+import { Ajustes, escribirJson, leerJson, leerPeer, nuevoPin } from './config'
+import { BancoPreguntas } from './banco'
 import { Almacen } from './datos'
 import { Motor, type EstadoApp } from './motor'
+import { RedSala } from './redSala'
 import { Servidor } from './servidor'
 
 export type OpcionesApp = {
@@ -17,8 +23,18 @@ export type OpcionesApp = {
   /** datos.json que va dentro del instalador. */
   datosIncluidos: string | null
   version: string
-  /** false para no descargar datos (pruebas). */
+  /** false para no descargar datos ni conectar el chat al arrancar (pruebas). */
   red?: boolean
+  /** Dónde guardar los tokens (en Electron, cifrados). */
+  cofre?: Cofre
+  /** fetch para webs con Cloudflare (Kick). En Electron, el de Chromium. */
+  fetchWeb?: typeof fetch
+  /** Carpeta visible del presentador (Documentos/OP-Fokagames) con Preguntas y Medios. Por defecto, dentro de `dir`. */
+  dirUsuario?: string
+  /** Abrir una carpeta en el explorador (solo Electron). */
+  abrirCarpeta?: (ruta: string) => void
+  /** Para pruebas: opciones de los conectores. */
+  chat?: Partial<import('../chat/centro').OpcionesCentro>
 }
 
 /** IPs de la red local, primero las de casa (192.168.x.x). */
@@ -30,15 +46,36 @@ export function ipsLocales(): string[] {
   return ips.sort((a, b) => peso(a) - peso(b))
 }
 
+/** Nombre seguro para un medio subido (sin rutas) y solo de tipos que OBS sabe enseñar o tocar. */
+export function nombreMedio(n: string) {
+  const base = basename(n.replace(/\\/g, '/')).normalize('NFC').replace(/[^\p{L}\p{N} ._-]+/gu, '').trim().slice(0, 80)
+  return /\.(png|jpe?g|gif|webp|avif|svg|webm|mp4|wav|mp3|ogg|m4a)$/i.test(base) && !base.startsWith('.') ? base : null
+}
+
 export async function arrancar(o: OpcionesApp) {
   const ajustes = new Ajustes(o.dir)
   const almacen = new Almacen(o.dir, o.datosIncluidos)
   almacen.cargarLocal()
   let datosJson = JSON.stringify(almacen.datos)
 
+  const dirUsuario = o.dirUsuario ?? o.dir
+  const banco = new BancoPreguntas(join(dirUsuario, 'Preguntas'))
+  banco.cargar()
+  const dirMedios = join(dirUsuario, 'Medios')
+  mkdirSync(dirMedios, { recursive: true })
+  const listarMedios = () => {
+    try {
+      return readdirSync(dirMedios, { withFileTypes: true }).filter((d) => d.isFile() && !d.name.startsWith('.')).map((d) => d.name).sort().slice(0, 300)
+    } catch {
+      return []
+    }
+  }
+  let medios = listarMedios()
+
   const rutaPartida = join(o.dir, 'partida.json')
   let servidor: Servidor | undefined
   let qr = { url: '', svg: '' }
+  let qrJugar = { url: '', svg: '' }
 
   const actualizarDatos = async () => {
     if (o.red === false) return
@@ -47,12 +84,38 @@ export async function arrancar(o: OpcionesApp) {
     motor.refrescar()
   }
 
+  const avisos: Sistema['avisos'] = []
+  let nAviso = 0
+  const avisar = (texto: string) => {
+    avisos.push({ id: ++nAviso, texto, cuando: Date.now() })
+    if (avisos.length > 5) avisos.shift()
+    motor.refrescar()
+  }
+
   const motor = new Motor({
     modulos: MODULOS,
     datos: () => almacen.datos,
     guardado: leerJson<EstadoApp>(rutaPartida),
+    preguntas: () => banco.banco,
+    efectos: (_juego, efectos) => {
+      for (const ef of efectos) {
+        if (ef.t === 'usadas') banco.marcarUsadas(ef.ids)
+        else if (ef.t === 'chat') void chat.accion(ef.a).catch((e) => avisar(`Error del chat: ${(e as Error).message}`))
+      }
+    },
     sistema: (a) => {
       if (a.t === 'actualizarDatos') void actualizarDatos()
+      else if (a.t === 'preguntasRecargar') {
+        banco.cargar()
+        medios = listarMedios()
+        motor.refrescar()
+      } else if (a.t === 'preguntasOlvidar') {
+        banco.olvidarUsadas(a.tipo === 'yonkoncurso' || a.tipo === 'quizz' || a.tipo === 'pasapalabra' || a.tipo === 'dbf' ? a.tipo : undefined)
+        motor.refrescar()
+      } else if (a.t === 'abrirCarpeta') o.abrirCarpeta?.(a.cual === 'medios' ? dirMedios : banco.carpeta)
+      else if (a.t === 'salaEchar') red.echar(String(a.id))
+      else if (a.t === 'salaNueva') void prepararQr().then(() => motor.refrescar())
+      else if (a.t !== 'nuevoPin') void chat.accion(a as AccionChat).catch((e) => avisar(`Error del chat: ${(e as Error).message}`))
       if (a.t === 'nuevoPin') {
         ajustes.cambiar({ pin: nuevoPin() })
         void prepararQr().then(() => {
@@ -63,11 +126,33 @@ export async function arrancar(o: OpcionesApp) {
     },
   })
 
+  const chat = new CentroChat({
+    ajustes,
+    cofre: o.cofre ?? cofreSinCifrar(o.dir),
+    alMensaje: (m) => motor.chat(m) || motor.refrescar(),
+    alCambiar: () => motor.refrescar(),
+    alAviso: avisar,
+    fetchWeb: o.fetchWeb,
+    ...o.chat,
+  })
+
+  const red = new RedSala(motor, () => leerPeer(ajustes.valor.peer), () => motor.refrescar())
+
+  /** Enlace para los móviles: la página pública con el código (y el servidor PeerJS si es propio). */
+  const urlJugar = () => {
+    const u = new URL(ajustes.valor.urlJugar)
+    u.searchParams.set('sala', motor.estado.sala.codigo)
+    if (ajustes.valor.peer) u.searchParams.set('p', ajustes.valor.peer)
+    return u.toString()
+  }
+
   const urlsPanel = () => ipsLocales().map((ip) => `http://${ip}:${servidor!.puerto}/panel`)
 
   async function prepararQr() {
     const url = `${urlsPanel()[0] ?? `http://127.0.0.1:${servidor!.puerto}/panel`}?pin=${ajustes.valor.pin}`
     qr = { url, svg: await QRCode.toString(url, { type: 'svg', margin: 1, errorCorrectionLevel: 'M' }) }
+    const uj = urlJugar()
+    if (uj !== qrJugar.url) qrJugar = { url: uj, svg: await QRCode.toString(uj, { type: 'svg', margin: 1, errorCorrectionLevel: 'M' }) }
   }
 
   const sistema = (): Sistema => ({
@@ -76,8 +161,20 @@ export async function arrancar(o: OpcionesApp) {
     urlOverlay: `http://127.0.0.1:${servidor!.puerto}/overlay`,
     pin: ajustes.valor.pin,
     qrPanel: qr.svg,
+    jugar: {
+      url: qrJugar.url,
+      urlLan: ipsLocales()[0] ? `http://${ipsLocales()[0]}:${servidor!.puerto}/jugar` : null,
+      qr: qrJugar.svg,
+      puente: red.puente.estado,
+      ...(red.puente.error ? { error: red.puente.error } : {}),
+    },
     pantallas: servidor!.cuenta(),
     datos: almacen.info,
+    chat: chat.info(),
+    preguntas: banco.info,
+    medios: { carpeta: dirMedios, archivos: medios },
+    abrirCarpetas: !!o.abrirCarpeta,
+    avisos,
   })
 
   const vistaPara = (rol: Rol): MensajeServidor => ({
@@ -95,18 +192,47 @@ export async function arrancar(o: OpcionesApp) {
       motor.aplicar(typeof m.juego === 'string' ? m.juego : null, m.a)
     },
     alCambiarClientes: () => motor.refrescar(),
+    dirMedios,
+    subirMedio: (nombre, datos) => {
+      const n = nombreMedio(nombre)
+      if (!n) return { ok: false, error: 'Solo imágenes, gif, vídeos webm/mp4 o sonidos wav/mp3/ogg.' }
+      writeFileSync(join(dirMedios, n), datos)
+      medios = listarMedios()
+      motor.refrescar()
+      return { ok: true, nombre: n }
+    },
+    subirPreguntas: (nombre, texto) => {
+      const r = banco.importar(nombre, texto)
+      motor.refrescar()
+      return r
+    },
+    jugadorLan: {
+      hola: (id, nombre, enviar, cerrar) => red.hola(id, nombre, { via: 'lan', enviar, cerrar }),
+      mensaje: (id, m) => red.mensaje(id, m),
+      fuera: (id, enviar) => red.fuera(id, 'lan', enviar),
+    },
+    puente: {
+      conectado: (enviar) => red.puenteConectado(enviar),
+      mensaje: (m) => red.puenteMensaje(m),
+      fuera: () => red.puenteFuera(),
+    },
   })
 
-  // Guardar la partida (con calma) y avisar a todas las pantallas en cada cambio.
+  // Guardar la partida (con calma) y avisar a todas las pantallas en cada cambio. Con mucho chat, como mucho
+  // unas 8 veces por segundo.
   let guardar: NodeJS.Timeout | undefined
   let pendiente = false
+  let ultima = 0
   motor.alCambiar(() => {
     if (!pendiente) {
       pendiente = true
-      queueMicrotask(() => {
+      const ms = Math.max(0, ultima + 120 - Date.now())
+      setTimeout(() => {
         pendiente = false
+        ultima = Date.now()
         servidor!.difundir()
-      })
+        red.difundir()
+      }, ms)
     }
     clearTimeout(guardar)
     guardar = setTimeout(() => escribirJson(rutaPartida, motor.estado), 800)
@@ -115,6 +241,7 @@ export async function arrancar(o: OpcionesApp) {
   const puerto = await servidor.escuchar(ajustes.valor.puerto)
   await prepararQr()
   void actualizarDatos()
+  if (o.red !== false) void chat.iniciar()
 
   return {
     puerto,
@@ -122,8 +249,14 @@ export async function arrancar(o: OpcionesApp) {
     almacen,
     ajustes,
     servidor,
+    chat,
+    red,
+    banco,
+    sistema,
     cerrar() {
       clearTimeout(guardar)
+      motor.parar()
+      chat.cerrar()
       escribirJson(rutaPartida, motor.estado)
       servidor!.cerrar()
     },

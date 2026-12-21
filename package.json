@@ -18,10 +18,12 @@
     "datos": "node scripts/generar-datos.mjs",
     "dist": "npm run build && electron-builder --win"
   },
-  "dependencies": {},
   "devDependencies": {
     "@fontsource-variable/bricolage-grotesque": "^5.3.2",
     "@fontsource-variable/figtree": "^5.3.1",
+    "@fontsource/barlow": "^5.3.1",
+    "@fontsource/barlow-condensed": "^5.3.1",
+    "@fontsource/bebas-neue": "^5.3.1",
     "@tailwindcss/vite": "^4.3.5",
     "@types/node": "^22.10.0",
     "@types/qrcode": "^1.5.6",
@@ -32,6 +34,8 @@
     "electron": "^45.8.2",
     "electron-builder": "^26.18.0",
     "esbuild": "^0.28.2",
+    "peer": "^1.0.2",
+    "peerjs": "^1.5.5",
     "pg": "^8.23.1",
     "qrcode": "^1.5.4",
     "react": "^19.3.1",

@@ -28,6 +28,19 @@ web-publica/  Lo que se publica en GitHub Pages junto a datos.json
   app, la partida se guarda en `partida.json`.
 - Un juego es un módulo con `inicial`, `aplicar`, `control` y `publica` (`src/shared/juego.ts`).
 
+## Chat de Twitch y Kick
+
+En el panel, **Chat**:
+
+- **Twitch**: «Conectar Twitch» enseña un código; ábrelo en Twitch con la cuenta del canal y confírmalo. La sesión
+  se guarda cifrada (Windows) y la app se reconecta sola al abrirse. Lee el chat por EventSub y da timeouts con la
+  API de Twitch (permisos `user:read:chat`, `user:write:chat`, `moderator:manage:banned_users`).
+- **Kick**: escribe el nombre del canal. Solo lectura (el WebSocket que usa kick.com); los timeouts, a mano.
+- **Simulador**: mensajes de prueba sin estar en directo.
+
+Las votaciones cuentan **un voto por persona** (vale el último) y separan Twitch y Kick. Los sorteos apuntan a cada
+persona una vez.
+
 ## Datos de OPBD
 
 `scripts/generar-datos.mjs` lee OPBD con un rol de **solo lectura** y escribe `datos/datos.json`. Lo ejecuta

@@ -1,5 +1,6 @@
 # Genera datos.json desde OPBD (rol de solo lectura) y lo publica en GitHub Pages, de donde lo descarga la app.
-# Se ejecuta cada noche, al cambiar el generador y a mano desde la pestaña Actions («Run workflow»).
+# También publica la página de los móviles (directo/jugar.html).
+# Se ejecuta cada noche, al cambiar el generador o las páginas, y a mano desde la pestaña Actions («Run workflow»).
 name: Datos de OPBD
 
 on:
@@ -7,7 +8,7 @@ on:
     - cron: '41 3 * * *' # 03:41 UTC, cada día
   push:
     branches: [main]
-    paths: [scripts/generar-datos.mjs, .github/workflows/datos.yml, web-publica/**]
+    paths: [scripts/generar-datos.mjs, .github/workflows/datos.yml, web-publica/**, src/web/**, src/shared/**]
   workflow_dispatch:
 
 permissions:
@@ -35,11 +36,15 @@ jobs:
         run: npm run datos
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
+      - name: Página de los móviles
+        run: npm run build:web
       - name: Preparar la web
         run: |
-          mkdir -p pages
+          mkdir -p pages/directo
           cp -r web-publica/. pages/
           cp datos/datos.json pages/datos.json
+          cp dist/web/jugar.html dist/web/favicon.ico dist/web/logo.png pages/directo/
+          cp -r dist/web/assets pages/directo/
       - uses: actions/upload-pages-artifact@v5
         with:
           path: pages

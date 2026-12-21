@@ -6,12 +6,18 @@
  * - control: la del panel y la tablet; puede llevar respuestas.
  * - publica: la del overlay de OBS; nunca lleva nada secreto.
  */
+import type { AccionChat, InfoChat } from './chat'
 import type { InfoDatos } from './datos'
+import type { InfoBanco, TipoBanco } from './preguntas'
+import type { Caja, Diseno, Elemento, Tema } from './diseno'
+import type { EstadoSala } from './sala'
 
 export type Rol = 'control' | 'publica'
 
 export type MensajeCliente =
   | { t: 'hola'; rol: Rol; pin?: string; /** la vista previa del panel: no cuenta como OBS */ previa?: boolean }
+  | { t: 'hola'; rol: 'jugador'; id: string; nombre: string }
+  | { t: 'hola'; rol: 'puente' }
   | { t: 'accion'; juego: string | null; a: unknown }
 
 export type MensajeServidor =
@@ -25,6 +31,17 @@ export type AccionSistema =
   | { t: 'actualizarDatos' }
   | { t: 'reiniciarJuego'; id: string }
   | { t: 'nuevoPin' }
+  | { t: 'salaAbrir'; abierta: boolean }
+  | { t: 'salaNueva' }
+  | { t: 'disenoTema'; tema: Partial<Tema>; base?: boolean }
+  | { t: 'disenoCaja'; juego: string; id: string; caja: Partial<Caja> }
+  | { t: 'disenoReiniciar'; juego?: string; id?: string }
+  | { t: 'probarMedio'; src: string }
+  | { t: 'salaEchar'; id: string }
+  | { t: 'preguntasRecargar' }
+  | { t: 'preguntasOlvidar'; tipo?: TipoBanco }
+  | { t: 'abrirCarpeta'; cual: 'preguntas' | 'medios' }
+  | AccionChat
 
 export type InfoJuego = { id: string; nombre: string; descripcion: string; disponible: boolean }
 
@@ -36,22 +53,39 @@ export type Sistema = {
   pin: string
   /** QR (SVG) con la primera URL del panel y el PIN. */
   qrPanel: string
+  /** Para los móviles de los jugadores. */
+  jugar: { url: string; urlLan: string | null; qr: string; puente: 'apagado' | 'abriendo' | 'abierto' | 'error'; error?: string }
   pantallas: { control: number; publica: number }
   datos: InfoDatos
+  chat: InfoChat
+  preguntas: InfoBanco
+  /** Archivos de la carpeta Medios (animaciones y sonidos), servidos en /medios/. */
+  medios: { carpeta: string; archivos: string[] }
+  /** Si este panel puede abrir carpetas del PC (solo la app de escritorio). */
+  abrirCarpetas: boolean
+  /** Avisos recientes para el presentador (el más nuevo al final). */
+  avisos: { id: number; texto: string; cuando: number }[]
 }
 
 export type VistaControl = {
   rol: 'control'
+  /** Hora del núcleo (ms), para que las cuentas atrás vayan igual en todas las pantallas. */
+  ahora: number
   juego: string | null
   juegos: InfoJuego[]
   /** Vista de control de cada juego que tiene estado. */
   control: Record<string, unknown>
   sistema: Sistema
+  sala: EstadoSala
+  diseno: Diseno
 }
 
 export type VistaPublica = {
   rol: 'publica'
+  ahora: number
   juego: string | null
   /** Vista pública del juego activo. */
   publica: unknown
+  diseno: { tema: Tema; cajas: Record<string, Elemento> }
+  prueba: { src: string; n: number } | null
 }
