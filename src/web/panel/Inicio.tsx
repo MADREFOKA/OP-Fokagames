@@ -3,6 +3,7 @@ import type { InfoActualizacion, VistaControl } from '../../shared/protocolo'
 import type { Enviar } from './main'
 import { Sala } from './Sala'
 import { Preguntas } from './Preguntas'
+import { Atajos, BotonVersion, CopiaSeguridad, Historial } from './Ajustes'
 
 function Copiar({ texto }: { texto: string }) {
   const [hecho, setHecho] = useState(false)
@@ -71,7 +72,7 @@ function Actualizacion({ v, enviar }: { v: VistaControl; enviar: Enviar }) {
     <section className="panel space-y-3 p-5">
       <div className="flex flex-wrap items-center gap-3">
         <h2 className="font-display text-xl font-bold">App</h2>
-        <span className="text-niebla">Versión {s.version}</span>
+        <BotonVersion version={s.version} />
         <div className="ml-auto flex gap-2">
           {u.estado === 'lista' ? (
             <button className="boton boton-principal" disabled={!local} onClick={() => enviar(null, { t: 'appInstalar' })}>
@@ -192,6 +193,12 @@ export function Inicio({ v, enviar }: { v: VistaControl; enviar: Enviar }) {
         )}
         {d.error && <p className="text-sm text-berry">{d.error}</p>}
       </section>
+
+      <Atajos v={v} enviar={enviar} />
+
+      <CopiaSeguridad v={v} />
+
+      <Historial v={v} enviar={enviar} />
 
       {s.abrirCarpetas && (
         <section className="panel space-y-3 p-5">

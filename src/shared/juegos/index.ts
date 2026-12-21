@@ -10,9 +10,11 @@ import { yonkoncurso } from './yonkoncurso'
 import { votacion } from './votacion'
 import { impostor } from './impostor'
 import { adivina } from './adivina'
+import { opening } from './opening'
+import { conHistorial } from './historiales'
 
 /** Juegos ya hechos. */
-export const MODULOS: ModuloJuego[] = [fichas, votacion, pulsador, yonkoncurso, quizz, pasapalabra, dbf, top8, topLibre, impostor, adivina]
+export const MODULOS: ModuloJuego[] = [fichas, votacion, pulsador, yonkoncurso, quizz, pasapalabra, dbf, top8, topLibre, impostor, adivina, opening].map(conHistorial)
 
 /** Los que llegan en las siguientes fases (se ven en el panel como «próximamente»). */
 const PROXIMOS: Omit<InfoJuego, 'disponible'>[] = [

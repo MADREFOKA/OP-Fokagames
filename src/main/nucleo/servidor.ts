@@ -36,6 +36,7 @@ const TIPOS: Record<string, string> = {
 /** Lo más grande que se acepta al subir un CSV de preguntas. */
 const MAX_CSV = 8 * 1024 * 1024
 /** Lo más grande que se acepta al subir una animación o un sonido. */
+const MAX_COPIA = 1024 * 1024 * 1024
 const MAX_MEDIO = 80 * 1024 * 1024
 
 const PAGINAS: Record<string, string> = { '/panel': 'panel.html', '/overlay': 'overlay.html', '/jugar': 'jugar.html', '/puente': 'puente.html' }
@@ -70,6 +71,10 @@ export type OpcionesServidor = {
   subirPreguntas?: (nombre: string, texto: string) => unknown
   /** Subir una animación, imagen o sonido a la carpeta Medios (POST /api/medios?nombre=…). */
   subirMedio?: (nombre: string, datos: Buffer) => unknown
+  /** Atajo de teclado o Stream Deck (GET/POST /api/atajo/<id>?pin=…). */
+  atajo?: (id: string) => { ok: boolean; error?: string }
+  /** Copia de seguridad: GET /api/copia la descarga y POST /api/copia la recupera. */
+  copia?: { crear: () => Uint8Array; restaurar: (zip: Buffer) => unknown }
   /** La ventana oculta que hace de anfitriona PeerJS (solo desde este PC). */
   puente?: { conectado: (enviar: (m: AlPuente) => void) => void; mensaje: (m: DelPuente) => void; fuera: () => void }
 }
@@ -110,6 +115,22 @@ export class Servidor {
       }
       if (ruta === '/api/preguntas') return this.recibir(req, res, MAX_CSV, this.o.subirPreguntas && ((b) => this.o.subirPreguntas!(url.searchParams.get('nombre') ?? 'preguntas.csv', b.toString('utf8'))))
       if (ruta === '/api/medios') return this.recibir(req, res, MAX_MEDIO, this.o.subirMedio && ((b) => this.o.subirMedio!(url.searchParams.get('nombre') ?? 'medio', b)))
+      if (ruta.startsWith('/api/atajo/') && o.atajo) {
+        // Siempre con el PIN (también desde este PC), para que ninguna web pueda pulsar atajos por su cuenta.
+        const pin = url.searchParams.get('pin') ?? req.headers['x-pin']
+        const r = pin === this.o.pin() ? o.atajo(decodeURIComponent(ruta.slice(11))) : { ok: false, error: 'PIN' }
+        res.writeHead(r.ok ? 200 : r.error === 'PIN' ? 403 : 409, { 'Content-Type': TIPOS['.json'], 'Cache-Control': 'no-store' }).end(JSON.stringify(r))
+        return
+      }
+      if (ruta === '/api/copia' && o.copia) {
+        if (req.method === 'POST') return this.recibir(req, res, MAX_COPIA, (b) => o.copia!.restaurar(b))
+        const local = (this.o.esLocal ?? esLocal)(req)
+        if (!local && url.searchParams.get('pin') !== this.o.pin()) return void res.writeHead(403).end()
+        const zip = o.copia.crear()
+        const fecha = new Date().toISOString().slice(0, 10)
+        res.writeHead(200, { 'Content-Type': 'application/zip', 'Content-Disposition': `attachment; filename="OP-Fokagames-copia-${fecha}.zip"`, 'Cache-Control': 'no-store' }).end(Buffer.from(zip))
+        return
+      }
       if (ruta.startsWith('/medios/') && o.dirMedios) return this.servirArchivo(ruta.slice(8), res, o.dirMedios)
       const archivo = PAGINAS[ruta] ?? ruta.slice(1)
       this.servirArchivo(archivo, res)

@@ -10,6 +10,10 @@ import { CentroChat } from '../chat/centro'
 import { cofreSinCifrar, type Cofre } from '../chat/cofre'
 import { Ajustes, escribirJson, leerJson, leerPeer, nuevoPin } from './config'
 import { BancoPreguntas } from './banco'
+import { Historial } from './historial'
+import { AJUSTES_COPIA, crearCopia, escribirArchivos, leerCopia } from './copia'
+import { atajo, limpiarTecla } from '../../shared/atajos'
+import { limpiarAtajos } from './config'
 import { Almacen } from './datos'
 import { Motor, type EstadoApp } from './motor'
 import { RedSala } from './redSala'
@@ -33,6 +37,8 @@ export type OpcionesApp = {
   dirUsuario?: string
   /** Abrir una carpeta en el explorador (solo Electron). */
   abrirCarpeta?: (ruta: string) => void
+  /** Teclas globales (Electron): registra las del mapa y devuelve las que no se han podido usar. */
+  teclas?: (mapa: Record<string, string>, alPulsar: (id: string) => void) => string[]
   /** Actualizaciones de la app (electron-updater). */
   actualizador?: Actualizador
   /** Para pruebas: opciones de los conectores. */
@@ -65,6 +71,7 @@ export function nombreMedio(n: string) {
 
 export async function arrancar(o: OpcionesApp) {
   const ajustes = new Ajustes(o.dir)
+  const historial = new Historial(o.dir)
   const almacen = new Almacen(o.dir, o.datosIncluidos)
   almacen.cargarLocal()
   let datosJson = JSON.stringify(almacen.datos)
@@ -111,6 +118,8 @@ export async function arrancar(o: OpcionesApp) {
     efectos: (_juego, efectos) => {
       for (const ef of efectos) {
         if (ef.t === 'usadas') banco.marcarUsadas(ef.ids)
+        else if (ef.t === 'historial')
+          historial.anotar({ juego: _juego, nombreJuego: MODULOS.find((m) => m.id === _juego)?.nombre ?? _juego, titulo: ef.titulo, ...(ef.detalle ? { detalle: ef.detalle } : {}), cuando: Date.now() })
         else if (ef.t === 'chat') void chat.accion(ef.a).catch((e) => avisar(`Error del chat: ${(e as Error).message}`))
       }
     },
@@ -124,7 +133,23 @@ export async function arrancar(o: OpcionesApp) {
         banco.olvidarUsadas(a.tipo === 'yonkoncurso' || a.tipo === 'quizz' || a.tipo === 'pasapalabra' || a.tipo === 'dbf' ? a.tipo : undefined)
         motor.refrescar()
       } else if (a.t === 'abrirCarpeta') o.abrirCarpeta?.(a.cual === 'medios' ? dirMedios : a.cual === 'usuario' ? dirUsuario : banco.carpeta)
-      else if (a.t === 'appBuscar') o.actualizador?.buscar()
+      else if (a.t === 'atajoTecla') {
+        const t = a.tecla === null ? null : limpiarTecla(a.tecla)
+        if (atajo(String(a.id)) && (t || a.tecla === null)) {
+          // Una tecla solo puede tener un atajo: se quita de los demás.
+          const mapa = Object.fromEntries(Object.entries(ajustes.valor.atajos).filter(([id, k]) => id !== a.id && k !== t))
+          if (t) mapa[String(a.id)] = t
+          ajustes.cambiar({ atajos: limpiarAtajos(mapa) })
+          registrarTeclas()
+        }
+        motor.refrescar()
+      } else if (a.t === 'atajoProbar') {
+        const r = ejecutarAtajo(String(a.id))
+        if (!r.ok && r.error) avisar(r.error)
+      } else if (a.t === 'historialBorrar') {
+        historial.borrar(typeof a.id === 'number' ? a.id : undefined)
+        motor.refrescar()
+      } else if (a.t === 'appBuscar') o.actualizador?.buscar()
       else if (a.t === 'appInstalar') o.actualizador?.instalar()
       else if (a.t === 'appAuto') {
         ajustes.cambiar({ actualizarSola: !!a.auto })
@@ -193,6 +218,8 @@ export async function arrancar(o: OpcionesApp) {
     abrirCarpetas: !!o.abrirCarpeta,
     carpetas: { usuario: dirUsuario, preguntas: banco.carpeta, medios: dirMedios },
     actualizacion: { ...(o.actualizador?.info() ?? { estado: 'no-disponible' }), auto: ajustes.valor.actualizarSola },
+    historial: historial.entradas.slice(-100),
+    atajos: { teclas: ajustes.valor.atajos, fallidas: teclasFallidas, globales: !!o.teclas },
     avisos,
   })
 
@@ -201,7 +228,49 @@ export async function arrancar(o: OpcionesApp) {
     v: rol === 'control' ? motor.vistaControl(sistema()) : motor.vistaPublica(),
   })
 
+  /** Un atajo solo hace algo si su juego está abierto. */
+  function ejecutarAtajo(id: string): { ok: boolean; error?: string } {
+    const x = atajo(id)
+    if (!x) return { ok: false, error: 'Ese atajo no existe.' }
+    if (x.juego && motor.estado.juego !== x.juego) return { ok: false, error: `«${x.nombre}» es de otro juego: abre ${MODULOS.find((m) => m.id === x.juego)?.nombre ?? x.juego}.` }
+    motor.aplicar(x.juego, x.accion)
+    return { ok: true }
+  }
+
+  let teclasFallidas: string[] = []
+  function registrarTeclas() {
+    if (!o.teclas) return
+    teclasFallidas = o.teclas(ajustes.valor.atajos, (id) => void ejecutarAtajo(id))
+  }
+
+  const copia = {
+    crear: () =>
+      crearCopia({
+        preguntas: banco.carpeta,
+        medios: dirMedios,
+        partida: { ...motor.estado, juego: null, prueba: null, sala: undefined },
+        historial: historial.entradas,
+        ajustes: Object.fromEntries(AJUSTES_COPIA.map((k) => [k, ajustes.valor[k]])),
+        version: o.version,
+      }),
+    restaurar: (zip: Buffer) => {
+      const c = leerCopia(new Uint8Array(zip), nombreMedio)
+      escribirArchivos(banco.carpeta, c.preguntas)
+      escribirArchivos(dirMedios, c.medios)
+      if (c.partida && typeof c.partida === 'object') motor.restaurar(c.partida as Partial<EstadoApp>)
+      if (Array.isArray(c.historial)) historial.reemplazar(c.historial)
+      ajustes.restaurar(c.ajustes)
+      registrarTeclas()
+      banco.cargar()
+      medios = listarMedios()
+      motor.refrescar()
+      return { ok: true, preguntas: c.preguntas.length, medios: c.medios.length }
+    },
+  }
+
   servidor = new Servidor({
+    atajo: ejecutarAtajo,
+    copia,
     dirWeb: o.dirWeb,
     puerto: ajustes.valor.puerto,
     pin: () => ajustes.valor.pin,
@@ -261,6 +330,7 @@ export async function arrancar(o: OpcionesApp) {
   await prepararQr()
   void actualizarDatos()
   o.actualizador?.alCambiar(() => motor.refrescar())
+  registrarTeclas()
   if (o.actualizador && ajustes.valor.actualizarSola) setTimeout(() => o.actualizador!.buscar(), 8000)
   if (o.red !== false) void chat.iniciar()
 

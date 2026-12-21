@@ -44,7 +44,7 @@ export function OverlayTop8({ v }: { v: VistaTop8Publica }) {
 }
 
 /** Destello rojo al marcar fallo (como el antiguo). */
-function useDestello(fallo: VistaTopLibrePublica['fallo']) {
+export function useDestello(fallo: { n: number } | null) {
   const visto = useRef<number | null>(null)
   const [on, setOn] = useState(false)
   useEffect(() => {

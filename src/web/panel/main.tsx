@@ -2,6 +2,7 @@ import '../comun/estilos.css'
 import { StrictMode, useEffect, useState, type ButtonHTMLAttributes } from 'react'
 import { createRoot } from 'react-dom/client'
 import { PanelAdivina, PanelImpostor } from './Moviles'
+import { PanelOpening } from './Opening'
 import type { VistaControl } from '../../shared/protocolo'
 import { guardarPin, useConexion, type EstadoConexion } from '../comun/conexion'
 import { Inicio } from './Inicio'
@@ -174,6 +175,7 @@ function Contenido({ v, estado, enviar }: { v: VistaControl; estado: EstadoConex
               {v.juego === 'toplibre' && <PanelTopLibre v={v} enviar={enviar} />}
               {v.juego === 'impostor' && <PanelImpostor v={v} enviar={enviar} />}
               {v.juego === 'adivina' && <PanelAdivina v={v} enviar={enviar} />}
+              {v.juego === 'opening' && <PanelOpening v={v} enviar={enviar} />}
             </>
           )}
         </main>

@@ -42,11 +42,17 @@ export type AccionSistema =
   | { t: 'preguntasOlvidar'; tipo?: TipoBanco }
   | { t: 'abrirCarpeta'; cual: 'preguntas' | 'medios' | 'usuario' }
   | { t: 'appBuscar' }
+  | { t: 'historialBorrar'; id?: number }
+  | { t: 'atajoTecla'; id: string; tecla: string | null }
+  | { t: 'atajoProbar'; id: string }
   | { t: 'appInstalar' }
   | { t: 'appAuto'; auto: boolean }
   | AccionChat
 
 export type InfoJuego = { id: string; nombre: string; descripcion: string; disponible: boolean }
+
+/** Una partida terminada. */
+export type EntradaHistorial = { id: number; juego: string; nombreJuego: string; titulo: string; detalle?: string; cuando: number }
 
 /** Actualizaciones de la app (solo en la instalada; en desarrollo, «no-disponible»). */
 export type InfoActualizacion = {
@@ -83,6 +89,10 @@ export type Sistema = {
   /** Carpetas del presentador. */
   carpetas: { usuario: string; preguntas: string; medios: string }
   actualizacion: InfoActualizacion
+  /** Las últimas partidas (la más nueva al final). */
+  historial: EntradaHistorial[]
+  /** Teclas de los atajos; `fallidas`, las que otra app ya usa; `globales`, si funcionan con la app de fondo. */
+  atajos: { teclas: Record<string, string>; fallidas: string[]; globales: boolean }
   /** Avisos recientes para el presentador (el más nuevo al final). */
   avisos: { id: number; texto: string; cuando: number }[]
 }

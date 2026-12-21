@@ -37,6 +37,9 @@ jobs:
           fi
       - run: npm run build
       - run: npm test
+      # Cada versión tiene que tener sus notas (se ven en la app y en la release).
+      - run: node scripts/notas.mjs "$(node -p "require('./package.json').version")" > /dev/null
+        shell: bash
       - name: Instalador
         run: npx electron-builder --win --publish never
       # Versión nueva en main (o etiqueta vX.Y.Z): se sube a Releases con latest.yml, que es lo que buscan las apps
@@ -53,7 +56,8 @@ jobs:
             if grep -qx latest.yml assets.txt; then echo "$v ya está publicada"; exit 0; fi
             gh release upload "$v" "${archivos[@]}" --clobber -R "$GITHUB_REPOSITORY"
           else
-            gh release create "$v" "${archivos[@]}" --target "$GITHUB_SHA" --title "OP-Fokagames ${v#v}" --generate-notes -R "$GITHUB_REPOSITORY"
+            node scripts/notas.mjs "${v#v}" > notas.md
+            gh release create "$v" "${archivos[@]}" --target "$GITHUB_SHA" --title "OP-Fokagames ${v#v}" --notes-file notas.md -R "$GITHUB_REPOSITORY"
           fi
           echo "Publicada $v"
       - uses: actions/upload-artifact@v4
