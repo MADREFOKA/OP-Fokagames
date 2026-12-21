@@ -84,7 +84,8 @@
       "createDesktopShortcut": true,
       "createStartMenuShortcut": true,
       "shortcutName": "OP-Fokagames",
-      "deleteAppDataOnUninstall": false
+      "deleteAppDataOnUninstall": false,
+      "artifactName": "OP-Fokagames-Setup-${version}.${ext}"
     },
     "publish": [
       {
