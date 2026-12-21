@@ -74,4 +74,7 @@ no hay release `v0.3.0`, la crea con el instalador y `latest.yml`, y las apps in
 
 ## Licencia y firma
 
+Windows code signing: free code signing provided by [SignPath.io](https://about.signpath.io), certificate by [SignPath Foundation](https://signpath.org) (pending approval; until then the installer is unsigned).
+
+
 [MIT](LICENSE). Política de firma de código: [CODE_SIGNING.md](CODE_SIGNING.md).
