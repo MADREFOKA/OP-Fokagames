@@ -8,7 +8,7 @@ Juegos de One Piece para directos y podcasts. Una app de Windows con:
 
 ## Usarla
 
-1. Descarga el instalador (`OP-Fokagames Setup x.y.z.exe`) y ábrelo. Windows puede avisar con SmartScreen la primera vez: «Más información» → «Ejecutar de todas formas».
+1. Descarga el instalador de [Releases](https://github.com/MADREFOKA/OP-Fokagames/releases/latest) y ábrelo. Mientras no esté firmado, Windows puede avisar con SmartScreen: «Más información» → «Ejecutar de todas formas». Solo hace falta una vez: las versiones nuevas se instalan desde la app (Inicio → App → «Buscar actualización»).
 2. En OBS: **Fuente de navegador** → URL `http://127.0.0.1:4800/overlay`, ancho 1920, alto 1080. Ponla encima de las cámaras.
 3. Tablet: en el panel, **Inicio → Tablet**, escanea el QR (misma wifi). Si Windows pregunta por el firewall, permite «Redes privadas».
 
@@ -66,3 +66,12 @@ npm run dist         # instalador de Windows (en Windows)
 
 Cada cambio subido a GitHub compila el instalador («Instalador de Windows» en Actions, artefacto `instalador`).
 Al crear una etiqueta `vX.Y.Z` se publica además en Releases.
+
+## Publicar una versión
+
+1. Sube `version` en `package.json` (p. ej. `0.3.0`) y fusiona en `main`.
+2. `git tag v0.3.0 && git push origin v0.3.0`. El workflow «Instalador de Windows» crea la release con el instalador y `latest.yml`, y las apps instaladas la encuentran solas.
+
+## Licencia y firma
+
+[MIT](LICENSE). Política de firma de código: [CODE_SIGNING.md](CODE_SIGNING.md).
