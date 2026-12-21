@@ -21,7 +21,23 @@ export type PreguntaQuizz = { id: string; pregunta: string; respuesta: string; d
 
 export type PreguntaRosco = { id: string; letra: string; pregunta: string; respuesta: string; contiene: boolean }
 
-export type TipoBanco = 'yonkoncurso' | 'quizz' | 'pasapalabra'
+/** Davy Back Fight: una pregunta de un arco, con pista y/o cuatro opciones para los comodines. */
+export type PreguntaDbf = {
+  id: string
+  saga: string
+  arco: string
+  pregunta: string
+  respuesta: string
+  pista: string
+  /** Vacío si la pregunta no tiene opciones. */
+  opciones: string[]
+  /** Índice de la buena en `opciones` (-1 si no hay opciones). */
+  correcta: number
+  dificultad: number
+  info: string
+}
+
+export type TipoBanco = 'yonkoncurso' | 'quizz' | 'pasapalabra' | 'dbf'
 
 export type ArchivoBanco = { nombre: string; tipo: TipoBanco | null; preguntas: number; errores: string[] }
 
@@ -33,16 +49,18 @@ export type InfoBanco = {
   quizz: { total: number[]; libres: number[] }
   /** Roscos: preguntas por archivo (cada archivo es un rosco). */
   pasapalabra: { nombre: string; preguntas: number }[]
+  dbf: { total: number; libres: number; sinArco: number }
 }
 
 export type Banco = {
   yonkoncurso: PreguntaYonko[]
   quizz: PreguntaQuizz[]
   roscos: { nombre: string; preguntas: PreguntaRosco[] }[]
+  dbf: PreguntaDbf[]
   usadas: ReadonlySet<string>
 }
 
-export const BANCO_VACIO: Banco = { yonkoncurso: [], quizz: [], roscos: [], usadas: new Set() }
+export const BANCO_VACIO: Banco = { yonkoncurso: [], quizz: [], roscos: [], dbf: [], usadas: new Set() }
 
 /** CSV con comillas, saltos de línea dentro de comillas, BOM y separador «,» o «;» (Excel en español). */
 export function leerCsv(texto: string): string[][] {
@@ -93,6 +111,7 @@ export type Leido =
   | { tipo: 'yonkoncurso'; preguntas: PreguntaYonko[]; errores: string[] }
   | { tipo: 'quizz'; preguntas: PreguntaQuizz[]; errores: string[] }
   | { tipo: 'pasapalabra'; preguntas: PreguntaRosco[]; errores: string[] }
+  | { tipo: 'dbf'; preguntas: PreguntaDbf[]; errores: string[] }
   | { tipo: null; preguntas: []; errores: string[] }
 
 /** Reconoce el tipo por las columnas y convierte las filas. Las filas malas se saltan y se cuentan. */
@@ -127,6 +146,35 @@ export function leerBanco(texto: string): Leido {
     })
     return { tipo: 'yonkoncurso', preguntas, errores }
   }
+  // Davy Back Fight: lleva la columna «arco» (las del Fokagames antiguo: saga, arco, pista, opcion_a…d, info).
+  if (col('arco') >= 0 && col('pregunta') >= 0 && col('respuesta') >= 0) {
+    const preguntas: PreguntaDbf[] = []
+    const vistos = new Set<string>()
+    filasDatos.forEach((f, i) => {
+      const c = (n: string) => (col(n) >= 0 ? (f[col(n)] ?? '').trim() : '')
+      const pregunta = c('pregunta')
+      const respuesta = c('respuesta')
+      if (!pregunta || !respuesta) return void fallo(i, 'faltan pregunta o respuesta')
+      const ops = ['a', 'b', 'c', 'd'].map((l) => c(`opcion_${l}`))
+      let opciones: string[] = []
+      let correcta = -1
+      if (ops.some(Boolean)) {
+        if (ops.some((o) => !o)) fallo(i, 'tiene opciones a medias: se usa sin opciones')
+        else {
+          // La buena: la letra de «correcta» o, si no está, la opción que coincide con la respuesta.
+          correcta = LETRAS.indexOf(c('correcta').toUpperCase())
+          if (correcta < 0) correcta = ops.findIndex((o) => normalizar(o) === normalizar(respuesta))
+          if (correcta < 0) fallo(i, 'ninguna opción coincide con la respuesta: se usa sin opciones')
+          else opciones = ops
+        }
+      }
+      const id = idPregunta('dbf', c('arco'), pregunta, respuesta)
+      if (vistos.has(id)) return void fallo(i, 'repetida')
+      vistos.add(id)
+      preguntas.push({ id, saga: c('saga'), arco: c('arco'), pregunta, respuesta, pista: c('pista'), opciones, correcta, dificultad: dificultad(c('dificultad')), info: c('info') || c('info_texto') })
+    })
+    return { tipo: 'dbf', preguntas, errores }
+  }
   if (col('letra') >= 0 && col('pregunta') >= 0 && col('respuesta') >= 0) {
     const preguntas: PreguntaRosco[] = []
     filasDatos.forEach((f, i) => {
@@ -157,7 +205,7 @@ export function leerBanco(texto: string): Leido {
   return {
     tipo: null,
     preguntas: [],
-    errores: ['No reconozco las columnas. Yonkoncurso: pregunta, respuesta_a…d, correcta, dificultad. Quizz: pregunta, respuesta, dificultad. Pasapalabra: Letra, Pregunta, Respuesta.'],
+    errores: ['No reconozco las columnas. Yonkoncurso: pregunta, respuesta_a…d, correcta, dificultad. Quizz: pregunta, respuesta, dificultad. Pasapalabra: Letra, Pregunta, Respuesta. Davy Back Fight: saga, arco, pregunta, respuesta, pista, opcion_a…d.'],
   }
 }
 

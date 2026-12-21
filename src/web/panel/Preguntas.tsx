@@ -4,7 +4,7 @@ import type { VistaControl } from '../../shared/protocolo'
 import { pinGuardado } from '../comun/conexion'
 import type { Enviar } from './main'
 
-const NOMBRE_TIPO: Record<TipoBanco, string> = { yonkoncurso: 'Yonkoncurso', quizz: 'Quizz', pasapalabra: 'Pasapalabra' }
+const NOMBRE_TIPO: Record<TipoBanco, string> = { yonkoncurso: 'Yonkoncurso', quizz: 'Quizz', pasapalabra: 'Pasapalabra', dbf: 'Davy Back Fight' }
 
 async function subir(f: File): Promise<string> {
   const pin = pinGuardado()
@@ -40,9 +40,9 @@ export function Preguntas({ v, enviar, solo }: { v: VistaControl; enviar: Enviar
   const [mensajes, setMensajes] = useState<string[]>([])
   const [subiendo, setSubiendo] = useState(false)
   const [abierto, setAbierto] = useState(!solo)
-  const tipos = (solo === 'pasapalabra' ? [] : solo ? [solo] : ['yonkoncurso', 'quizz']) as ('yonkoncurso' | 'quizz')[]
+  const tipos = (solo === 'pasapalabra' || solo === 'dbf' ? [] : solo ? [solo] : ['yonkoncurso', 'quizz']) as ('yonkoncurso' | 'quizz')[]
   const verRoscos = !solo || solo === 'pasapalabra'
-  const vacio = tipos.every((t) => b[t].total.every((n) => n === 0)) && (solo !== 'pasapalabra' || b.pasapalabra.length === 0)
+  const vacio = tipos.every((t) => b[t].total.every((n) => n === 0)) && (solo !== 'pasapalabra' || b.pasapalabra.length === 0) && (solo !== 'dbf' || b.dbf.total === 0)
 
   return (
     <section className="panel space-y-3 p-5">
@@ -96,7 +96,16 @@ export function Preguntas({ v, enviar, solo }: { v: VistaControl; enviar: Enviar
 
       {vacio && (
         <p className="text-niebla">
-          {solo === 'pasapalabra' ? 'Aún no hay roscos. Sube los CSV de Pasapalabra (Letra, Pregunta, Respuesta): cada archivo es un rosco, con su nombre.' : <>Aún no hay preguntas. Sube tus CSV (los mismos del Fokagames antiguo: <em>pregunta, respuesta_a…d, correcta, dificultad</em> para el
+          {solo === 'dbf' ? (
+            <>
+              Aún no hay preguntas del Davy Back Fight. Puedes jugar igual (con preguntas tuyas en voz alta) o subir un CSV con las columnas{' '}
+              <em>saga, arco, pregunta, respuesta, pista, opcion_a, opcion_b, opcion_c, opcion_d, correcta, info</em>. El arco se escribe como en OPBD; pista y
+              opciones son para los comodines (pueden ir vacías).{' '}
+              <a className="underline" href="plantillas/davy-back-fight.csv" download>
+                Descargar plantilla
+              </a>
+            </>
+          ) : solo === 'pasapalabra' ? 'Aún no hay roscos. Sube los CSV de Pasapalabra (Letra, Pregunta, Respuesta): cada archivo es un rosco, con su nombre.' : <>Aún no hay preguntas. Sube tus CSV (los mismos del Fokagames antiguo: <em>pregunta, respuesta_a…d, correcta, dificultad</em> para el
           Yonkoncurso; <em>pregunta, respuesta, dificultad</em> para el Quizz). Se guardan en tu carpeta {b.carpeta}, no se suben a ningún sitio.</>}
         </p>
       )}
@@ -117,6 +126,19 @@ export function Preguntas({ v, enviar, solo }: { v: VistaControl; enviar: Enviar
               <Dificultades {...b[t]} />
             </div>
           ))}
+          {(!solo || solo === 'dbf') && b.dbf.total > 0 && (
+            <div className="flex flex-wrap items-center gap-3 text-sm">
+              <span className="text-niebla">
+                Davy Back Fight: <strong className="text-papel">{b.dbf.libres}</strong> sin usar de {b.dbf.total}
+                {b.dbf.sinArco > 0 && ` (${b.dbf.sinArco} sin arco)`}
+              </span>
+              {solo === 'dbf' && (
+                <button className="ml-auto text-niebla underline" onClick={() => confirm('¿Volver a dar por nuevas todas las preguntas del Davy Back Fight?') && enviar(null, { t: 'preguntasOlvidar', tipo: 'dbf' })}>
+                  Empezar de cero
+                </button>
+              )}
+            </div>
+          )}
           {verRoscos && b.pasapalabra.length > 0 && (
             <div className="flex flex-wrap items-center gap-3 text-sm">
               <span className="text-niebla">Roscos de Pasapalabra: {b.pasapalabra.map((r) => `${r.nombre} (${r.preguntas})`).join(', ')}</span>

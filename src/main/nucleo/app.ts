@@ -104,7 +104,7 @@ export async function arrancar(o: OpcionesApp) {
         medios = listarMedios()
         motor.refrescar()
       } else if (a.t === 'preguntasOlvidar') {
-        banco.olvidarUsadas(a.tipo === 'yonkoncurso' || a.tipo === 'quizz' || a.tipo === 'pasapalabra' ? a.tipo : undefined)
+        banco.olvidarUsadas(a.tipo === 'yonkoncurso' || a.tipo === 'quizz' || a.tipo === 'pasapalabra' || a.tipo === 'dbf' ? a.tipo : undefined)
         motor.refrescar()
       } else if (a.t === 'abrirCarpeta') o.abrirCarpeta?.(a.cual === 'medios' ? dirMedios : banco.carpeta)
       else if (a.t === 'salaEchar') red.echar(String(a.id))

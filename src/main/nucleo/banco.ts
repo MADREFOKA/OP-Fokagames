@@ -38,9 +38,9 @@ export class BancoPreguntas {
   cargar() {
     mkdirSync(this.carpeta, { recursive: true })
     this.usadas = new Set(leerJson<{ ids: string[] }>(this.rutaUsadas)?.ids ?? [])
-    const banco: Banco = { yonkoncurso: [], quizz: [], roscos: [], usadas: this.usadas }
+    const banco: Banco = { yonkoncurso: [], quizz: [], roscos: [], dbf: [], usadas: this.usadas }
     const archivos: ArchivoBanco[] = []
-    const ids = { yonkoncurso: new Set<string>(), quizz: new Set<string>() }
+    const ids = { yonkoncurso: new Set<string>(), quizz: new Set<string>(), dbf: new Set<string>() }
     for (const nombre of readdirSync(this.carpeta).filter((n) => /\.csv$/i.test(n)).sort()) {
       let texto: string
       try {
@@ -54,6 +54,7 @@ export class BancoPreguntas {
       // La misma pregunta en dos archivos cuenta una vez.
       if (l.tipo === 'yonkoncurso') for (const p of l.preguntas) !ids.yonkoncurso.has(p.id) && (ids.yonkoncurso.add(p.id), banco.yonkoncurso.push(p))
       else if (l.tipo === 'quizz') for (const p of l.preguntas) !ids.quizz.has(p.id) && (ids.quizz.add(p.id), banco.quizz.push(p))
+      else if (l.tipo === 'dbf') for (const p of l.preguntas) !ids.dbf.has(p.id) && (ids.dbf.add(p.id), banco.dbf.push(p))
       else if (l.tipo === 'pasapalabra') banco.roscos.push({ nombre: nombreRosco(nombre), preguntas: l.preguntas })
     }
     this.banco = banco
@@ -85,7 +86,7 @@ export class BancoPreguntas {
     if (!tipo) this.usadas.clear()
     else {
       const de =
-        tipo === 'yonkoncurso' ? this.banco.yonkoncurso : tipo === 'quizz' ? this.banco.quizz : this.banco.roscos.flatMap((r) => r.preguntas)
+        tipo === 'yonkoncurso' ? this.banco.yonkoncurso : tipo === 'quizz' ? this.banco.quizz : tipo === 'dbf' ? this.banco.dbf : this.banco.roscos.flatMap((r) => r.preguntas)
       for (const p of de) this.usadas.delete(p.id)
     }
     escribirJson(this.rutaUsadas, { ids: [...this.usadas] })
@@ -98,6 +99,11 @@ export class BancoPreguntas {
       yonkoncurso: contarPorDificultad(this.banco.yonkoncurso, this.usadas),
       quizz: contarPorDificultad(this.banco.quizz, this.usadas),
       pasapalabra: this.banco.roscos.map((r) => ({ nombre: r.nombre, preguntas: r.preguntas.length })),
+      dbf: {
+        total: this.banco.dbf.length,
+        libres: this.banco.dbf.filter((p) => !this.usadas.has(p.id)).length,
+        sinArco: this.banco.dbf.filter((p) => !p.arco).length,
+      },
     }
   }
 
