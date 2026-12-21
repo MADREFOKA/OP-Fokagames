@@ -32,7 +32,7 @@ export const esLocal = (req: IncomingMessage) => {
   return ip === '127.0.0.1' || ip === '::1' || ip === '::ffff:127.0.0.1'
 }
 
-export type Cliente = { ws: WebSocket; rol: Rol; previa: boolean }
+export type Cliente = { ws: WebSocket; rol: Rol; previa: boolean; ultimo?: string }
 
 export type OpcionesServidor = {
   dirWeb: string
@@ -123,7 +123,9 @@ export class Servidor {
         clearTimeout(espera)
         cliente = { ws, rol: m.rol, previa: m.previa === true }
         this.clientes.add(cliente)
-        enviar(this.o.vistaPara(cliente.rol))
+        const primera = JSON.stringify(this.o.vistaPara(cliente.rol))
+        cliente.ultimo = primera
+        ws.send(primera)
         this.o.alCambiarClientes()
         return
       }
@@ -143,7 +145,10 @@ export class Servidor {
     for (const c of this.clientes) {
       if (c.ws.readyState !== c.ws.OPEN) continue
       if (!cache.has(c.rol)) cache.set(c.rol, JSON.stringify(this.o.vistaPara(c.rol)))
-      c.ws.send(cache.get(c.rol)!)
+      const texto = cache.get(c.rol)!
+      if (texto === c.ultimo) continue // nada nuevo para esta pantalla
+      c.ultimo = texto
+      c.ws.send(texto)
     }
   }
 

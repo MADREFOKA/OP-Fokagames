@@ -2,6 +2,7 @@
  * Motor de juego: guarda el estado de todos los juegos y aplica las acciones. Es la única fuente de verdad;
  * las pantallas solo reciben vistas. No sabe nada de red ni de Electron.
  */
+import type { MensajeChat } from '../../shared/chat'
 import type { Datos } from '../../shared/datos'
 import type { Contexto, ModuloJuego } from '../../shared/juego'
 import type { AccionSistema, Sistema, VistaControl, VistaPublica } from '../../shared/protocolo'
@@ -51,8 +52,46 @@ export class Motor {
     return () => this.oyentes.delete(f)
   }
 
+  private reloj: ReturnType<typeof setTimeout> | undefined
+
   private avisar() {
     for (const f of this.oyentes) f()
+    this.programar()
+  }
+
+  /** Si el juego activo tiene una cuenta atrás, avisa a las pantallas justo cuando termina. */
+  private programar() {
+    clearTimeout(this.reloj)
+    const id = this.estado.juego
+    const m = id ? this.modulos.get(id) : undefined
+    if (!m?.proximoCambio) return
+    const ctx = this.ctx()
+    const cuando = m.proximoCambio(this.estadoDe(id!), ctx)
+    if (cuando === null) return
+    this.reloj = setTimeout(() => this.avisar(), Math.max(0, cuando - ctx.ahora) + 30)
+  }
+
+  /** Un mensaje del chat: lo recibe el juego activo, si le interesa. */
+  chat(m: MensajeChat): boolean {
+    const id = this.estado.juego
+    const mod = id ? this.modulos.get(id) : undefined
+    if (!id || !mod?.chat) return false
+    const antes = this.estadoDe(id)
+    let despues: unknown
+    try {
+      despues = mod.chat(antes, m, this.ctx())
+    } catch (err) {
+      console.error(`[motor] ${id} falló con un mensaje del chat:`, err)
+      return false
+    }
+    if (despues === antes) return false
+    this.estado = { ...this.estado, juegos: { ...this.estado.juegos, [id]: despues } }
+    this.avisar()
+    return true
+  }
+
+  parar() {
+    clearTimeout(this.reloj)
   }
 
   /** Aplica una acción. `juego` = null para las de sistema. Devuelve si algo cambió. */
@@ -107,12 +146,13 @@ export class Motor {
     const ctx = this.ctx()
     const control: Record<string, unknown> = {}
     for (const [id, e] of Object.entries(this.estado.juegos)) control[id] = this.modulos.get(id)!.control(e, ctx)
-    return { rol: 'control', juego: this.estado.juego, juegos: CATALOGO, control, sistema }
+    return { rol: 'control', ahora: ctx.ahora, juego: this.estado.juego, juegos: CATALOGO, control, sistema }
   }
 
   vistaPublica(): VistaPublica {
     const id = this.estado.juego
-    if (!id) return { rol: 'publica', juego: null, publica: null }
-    return { rol: 'publica', juego: id, publica: this.modulos.get(id)!.publica(this.estadoDe(id), this.ctx()) }
+    const ctx = this.ctx()
+    if (!id) return { rol: 'publica', ahora: ctx.ahora, juego: null, publica: null }
+    return { rol: 'publica', ahora: ctx.ahora, juego: id, publica: this.modulos.get(id)!.publica(this.estadoDe(id), ctx) }
   }
 }

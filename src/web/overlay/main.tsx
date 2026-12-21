@@ -2,6 +2,8 @@ import '../comun/estilos.css'
 import { StrictMode, useEffect, useState, type ReactNode } from 'react'
 import { createRoot } from 'react-dom/client'
 import type { VistaFichas } from '../../shared/juegos/fichas'
+import type { VistaVotacionPublica } from '../../shared/juegos/votacion'
+import { OverlayVotacion } from './Votacion'
 import { useConexion } from '../comun/conexion'
 import { Imagen } from '../comun/Imagen'
 
@@ -58,6 +60,7 @@ function Overlay() {
   return (
     <Lienzo>
       {vista.juego === 'fichas' && vista.publica ? <Fichas v={vista.publica as VistaFichas} /> : null}
+      {vista.juego === 'votacion' && vista.publica ? <OverlayVotacion v={vista.publica as VistaVotacionPublica} /> : null}
     </Lienzo>
   )
 }

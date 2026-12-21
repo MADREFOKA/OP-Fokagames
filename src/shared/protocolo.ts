@@ -6,6 +6,7 @@
  * - control: la del panel y la tablet; puede llevar respuestas.
  * - publica: la del overlay de OBS; nunca lleva nada secreto.
  */
+import type { AccionChat, InfoChat } from './chat'
 import type { InfoDatos } from './datos'
 
 export type Rol = 'control' | 'publica'
@@ -25,6 +26,7 @@ export type AccionSistema =
   | { t: 'actualizarDatos' }
   | { t: 'reiniciarJuego'; id: string }
   | { t: 'nuevoPin' }
+  | AccionChat
 
 export type InfoJuego = { id: string; nombre: string; descripcion: string; disponible: boolean }
 
@@ -38,10 +40,15 @@ export type Sistema = {
   qrPanel: string
   pantallas: { control: number; publica: number }
   datos: InfoDatos
+  chat: InfoChat
+  /** Avisos recientes para el presentador (el más nuevo al final). */
+  avisos: { id: number; texto: string; cuando: number }[]
 }
 
 export type VistaControl = {
   rol: 'control'
+  /** Hora del núcleo (ms), para que las cuentas atrás vayan igual en todas las pantallas. */
+  ahora: number
   juego: string | null
   juegos: InfoJuego[]
   /** Vista de control de cada juego que tiene estado. */
@@ -51,6 +58,7 @@ export type VistaControl = {
 
 export type VistaPublica = {
   rol: 'publica'
+  ahora: number
   juego: string | null
   /** Vista pública del juego activo. */
   publica: unknown

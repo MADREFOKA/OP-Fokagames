@@ -2,6 +2,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { MensajeCliente, MensajeServidor, Rol, VistaControl, VistaPublica } from '../../shared/protocolo'
 
+/** Diferencia entre el reloj del núcleo y el de esta pantalla (ms). */
+let desfase = 0
+/** Hora del núcleo, para las cuentas atrás. */
+export const ahoraNucleo = () => Date.now() + desfase
+
 export type EstadoConexion = 'conectando' | 'conectado' | 'reconectando' | 'pin'
 
 const CLAVE_PIN = 'opf-pin'
@@ -50,6 +55,7 @@ export function useConexion<R extends Rol>(rol: R) {
       s.onmessage = (e) => {
         const m = JSON.parse(e.data) as MensajeServidor
         if (m.t === 'vista') {
+          desfase = m.v.ahora - Date.now()
           setVista(m.v as VistaDe<R>)
           setEstado('conectado')
         } else if (m.t === 'rechazado' && m.motivo === 'pin') {

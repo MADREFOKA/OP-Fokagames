@@ -10,13 +10,19 @@ export type Config = {
   pin: string
   /** De dónde se descargan los datos de OPBD. */
   urlDatos: string
+  /** Client ID de la app de Twitch (es público; cada uno puede poner el suyo). */
+  twitchClientId: string
+  /** Canal de Kick para conectarse solo al abrir. */
+  kickCanal: string
+  kickChatroomId: number
 }
 
 export const URL_DATOS = 'https://madrefoka.github.io/OP-Fokagames/datos.json'
+export const TWITCH_CLIENT_ID = 'hoozyp7pd2ywaqa7ewvclyucw6r3un'
 
 export const nuevoPin = () => String(randomInt(0, 1_000_000)).padStart(6, '0')
 
-const porDefecto = (): Config => ({ puerto: 4800, pin: nuevoPin(), urlDatos: URL_DATOS })
+const porDefecto = (): Config => ({ puerto: 4800, pin: nuevoPin(), urlDatos: URL_DATOS, twitchClientId: TWITCH_CLIENT_ID, kickCanal: '', kickChatroomId: 0 })
 
 /** Escribe primero en un temporal y luego lo renombra: si se va la luz no queda un archivo a medias. */
 export function escribirJson(ruta: string, valor: unknown) {
@@ -47,6 +53,9 @@ export class Ajustes {
       puerto: Number.isInteger(leida.puerto) && leida.puerto! > 1023 && leida.puerto! < 65536 ? leida.puerto! : base.puerto,
       pin: typeof leida.pin === 'string' && /^\d{6}$/.test(leida.pin) ? leida.pin : base.pin,
       urlDatos: typeof leida.urlDatos === 'string' && /^https?:\/\//.test(leida.urlDatos) ? leida.urlDatos : base.urlDatos,
+      twitchClientId: typeof leida.twitchClientId === 'string' && /^[a-z0-9]{20,40}$/.test(leida.twitchClientId) ? leida.twitchClientId : base.twitchClientId,
+      kickCanal: typeof leida.kickCanal === 'string' ? leida.kickCanal.slice(0, 40) : '',
+      kickChatroomId: Number.isInteger(leida.kickChatroomId) && leida.kickChatroomId! > 0 ? leida.kickChatroomId! : 0,
     }
     this.guardar()
   }

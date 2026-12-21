@@ -2,8 +2,11 @@
 import { networkInterfaces } from 'node:os'
 import { join } from 'node:path'
 import QRCode from 'qrcode'
+import type { AccionChat } from '../../shared/chat'
 import type { MensajeCliente, MensajeServidor, Rol, Sistema } from '../../shared/protocolo'
 import { MODULOS } from '../../shared/juegos'
+import { CentroChat } from '../chat/centro'
+import { cofreSinCifrar, type Cofre } from '../chat/cofre'
 import { Ajustes, escribirJson, leerJson, nuevoPin } from './config'
 import { Almacen } from './datos'
 import { Motor, type EstadoApp } from './motor'
@@ -17,8 +20,14 @@ export type OpcionesApp = {
   /** datos.json que va dentro del instalador. */
   datosIncluidos: string | null
   version: string
-  /** false para no descargar datos (pruebas). */
+  /** false para no descargar datos ni conectar el chat al arrancar (pruebas). */
   red?: boolean
+  /** Dónde guardar los tokens (en Electron, cifrados). */
+  cofre?: Cofre
+  /** fetch para webs con Cloudflare (Kick). En Electron, el de Chromium. */
+  fetchWeb?: typeof fetch
+  /** Para pruebas: opciones de los conectores. */
+  chat?: Partial<import('../chat/centro').OpcionesCentro>
 }
 
 /** IPs de la red local, primero las de casa (192.168.x.x). */
@@ -47,12 +56,21 @@ export async function arrancar(o: OpcionesApp) {
     motor.refrescar()
   }
 
+  const avisos: Sistema['avisos'] = []
+  let nAviso = 0
+  const avisar = (texto: string) => {
+    avisos.push({ id: ++nAviso, texto, cuando: Date.now() })
+    if (avisos.length > 5) avisos.shift()
+    motor.refrescar()
+  }
+
   const motor = new Motor({
     modulos: MODULOS,
     datos: () => almacen.datos,
     guardado: leerJson<EstadoApp>(rutaPartida),
     sistema: (a) => {
       if (a.t === 'actualizarDatos') void actualizarDatos()
+      else if (a.t !== 'nuevoPin') void chat.accion(a as AccionChat).catch((e) => avisar(`Error del chat: ${(e as Error).message}`))
       if (a.t === 'nuevoPin') {
         ajustes.cambiar({ pin: nuevoPin() })
         void prepararQr().then(() => {
@@ -61,6 +79,16 @@ export async function arrancar(o: OpcionesApp) {
         })
       }
     },
+  })
+
+  const chat = new CentroChat({
+    ajustes,
+    cofre: o.cofre ?? cofreSinCifrar(o.dir),
+    alMensaje: (m) => motor.chat(m) || motor.refrescar(),
+    alCambiar: () => motor.refrescar(),
+    alAviso: avisar,
+    fetchWeb: o.fetchWeb,
+    ...o.chat,
   })
 
   const urlsPanel = () => ipsLocales().map((ip) => `http://${ip}:${servidor!.puerto}/panel`)
@@ -78,6 +106,8 @@ export async function arrancar(o: OpcionesApp) {
     qrPanel: qr.svg,
     pantallas: servidor!.cuenta(),
     datos: almacen.info,
+    chat: chat.info(),
+    avisos,
   })
 
   const vistaPara = (rol: Rol): MensajeServidor => ({
@@ -97,16 +127,20 @@ export async function arrancar(o: OpcionesApp) {
     alCambiarClientes: () => motor.refrescar(),
   })
 
-  // Guardar la partida (con calma) y avisar a todas las pantallas en cada cambio.
+  // Guardar la partida (con calma) y avisar a todas las pantallas en cada cambio. Con mucho chat, como mucho
+  // unas 8 veces por segundo.
   let guardar: NodeJS.Timeout | undefined
   let pendiente = false
+  let ultima = 0
   motor.alCambiar(() => {
     if (!pendiente) {
       pendiente = true
-      queueMicrotask(() => {
+      const ms = Math.max(0, ultima + 120 - Date.now())
+      setTimeout(() => {
         pendiente = false
+        ultima = Date.now()
         servidor!.difundir()
-      })
+      }, ms)
     }
     clearTimeout(guardar)
     guardar = setTimeout(() => escribirJson(rutaPartida, motor.estado), 800)
@@ -115,6 +149,7 @@ export async function arrancar(o: OpcionesApp) {
   const puerto = await servidor.escuchar(ajustes.valor.puerto)
   await prepararQr()
   void actualizarDatos()
+  if (o.red !== false) void chat.iniciar()
 
   return {
     puerto,
@@ -122,8 +157,11 @@ export async function arrancar(o: OpcionesApp) {
     almacen,
     ajustes,
     servidor,
+    chat,
     cerrar() {
       clearTimeout(guardar)
+      motor.parar()
+      chat.cerrar()
       escribirJson(rutaPartida, motor.estado)
       servidor!.cerrar()
     },

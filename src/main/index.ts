@@ -1,5 +1,8 @@
 /** Proceso principal de Electron: arranca el núcleo y abre el panel (que se carga desde el servidor local). */
-import { app, BrowserWindow, shell } from 'electron'
+import { app, BrowserWindow, net, safeStorage, shell } from 'electron'
+import { mkdirSync, renameSync, writeFileSync } from 'node:fs'
+import { dirname } from 'node:path'
+import { cofreCifrado, cofreSinCifrar } from './chat/cofre'
 import { join } from 'node:path'
 import { arrancar } from './nucleo/app'
 
@@ -22,6 +25,15 @@ app.whenReady().then(async () => {
       dirWeb: join(__dirname, '../web'),
       datosIncluidos: app.isPackaged ? join(process.resourcesPath, 'datos.json') : join(__dirname, '../../datos/datos.json'),
       version: app.getVersion(),
+      // Tokens de Twitch cifrados con Windows; si el sistema no puede cifrar, se avisa y se guardan sin cifrar.
+      cofre: safeStorage.isEncryptionAvailable()
+        ? cofreCifrado(app.getPath('userData'), safeStorage, (ruta, datos) => {
+            mkdirSync(dirname(ruta), { recursive: true })
+            writeFileSync(`${ruta}.tmp`, datos)
+            renameSync(`${ruta}.tmp`, ruta)
+          })
+        : cofreSinCifrar(app.getPath('userData')),
+      fetchWeb: (url, init) => net.fetch(String(url), init as RequestInit),
     })
   } catch (e) {
     const { dialog } = await import('electron')

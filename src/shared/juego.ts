@@ -1,4 +1,5 @@
 /** Cómo se define un juego: estado inicial, una función pura que aplica acciones y sus dos vistas. */
+import type { MensajeChat } from './chat'
 import type { Datos } from './datos'
 
 export type Contexto = {
@@ -19,6 +20,10 @@ export type ModuloJuego<E = unknown, A = unknown> = {
   control: (e: E, ctx: Contexto) => unknown
   /** Lo que ve OBS: nada secreto. */
   publica: (e: E, ctx: Contexto) => unknown
+  /** Opcional: un mensaje del chat mientras el juego está activo. Devuelve el mismo estado si no le interesa. */
+  chat?: (e: E, m: MensajeChat, ctx: Contexto) => E
+  /** Opcional: cuándo cambia sola la vista (fin de una cuenta atrás), para avisar a las pantallas a tiempo. */
+  proximoCambio?: (e: E, ctx: Contexto) => number | null
 }
 
 export const definirJuego = <E, A>(m: ModuloJuego<E, A>) => m as unknown as ModuloJuego
