@@ -1,0 +1,194 @@
+/**
+ * Servidor local: sirve las pantallas (panel, overlay, jugar) y un WebSocket por el que hablan con el núcleo.
+ *
+ * - Desde este mismo PC (127.0.0.1) el panel entra sin PIN.
+ * - Desde otro dispositivo de la red (la tablet) el panel necesita el PIN.
+ * - El overlay (vista pública) no necesita PIN: nunca lleva nada secreto.
+ */
+import { createReadStream, existsSync, statSync } from 'node:fs'
+import { createServer, type IncomingMessage, type Server } from 'node:http'
+import { extname, join, normalize, sep } from 'node:path'
+import { WebSocketServer, type WebSocket } from 'ws'
+import type { MensajeCliente, MensajeServidor, Rol } from '../../shared/protocolo'
+
+const TIPOS: Record<string, string> = {
+  '.html': 'text/html; charset=utf-8',
+  '.js': 'text/javascript; charset=utf-8',
+  '.css': 'text/css; charset=utf-8',
+  '.json': 'application/json; charset=utf-8',
+  '.svg': 'image/svg+xml',
+  '.png': 'image/png',
+  '.webp': 'image/webp',
+  '.woff2': 'font/woff2',
+  '.wav': 'audio/wav',
+  '.mp3': 'audio/mpeg',
+  '.ico': 'image/x-icon',
+}
+
+const PAGINAS: Record<string, string> = { '/panel': 'panel.html', '/overlay': 'overlay.html', '/jugar': 'jugar.html' }
+
+export const esLocal = (req: IncomingMessage) => {
+  const ip = req.socket.remoteAddress ?? ''
+  return ip === '127.0.0.1' || ip === '::1' || ip === '::ffff:127.0.0.1'
+}
+
+export type Cliente = { ws: WebSocket; rol: Rol; previa: boolean }
+
+export type OpcionesServidor = {
+  dirWeb: string
+  puerto: number
+  pin: () => string
+  /** El JSON de datos actual, para el buscador del panel. */
+  datosJson: () => string
+  alMensaje: (c: Cliente, m: Extract<MensajeCliente, { t: 'accion' }>) => void
+  alCambiarClientes: () => void
+  vistaPara: (rol: Rol) => MensajeServidor
+  /** Para pruebas: decidir qué conexiones cuentan como de este PC. */
+  esLocal?: (req: IncomingMessage) => boolean
+}
+
+export class Servidor {
+  private http: Server
+  private wss: WebSocketServer
+  clientes = new Set<Cliente>()
+  puerto = 0
+  /** PIN fallado por IP: 5 intentos por minuto. */
+  private fallos = new Map<string, { n: number; desde: number }>()
+
+  constructor(private o: OpcionesServidor) {
+    this.http = createServer((req, res) => {
+      const url = new URL(req.url ?? '/', 'http://x')
+      const ruta = url.pathname
+      if (ruta === '/') {
+        res.writeHead(302, { Location: '/panel' }).end()
+        return
+      }
+      if (ruta === '/datos.json') {
+        res.writeHead(200, { 'Content-Type': TIPOS['.json'], 'Cache-Control': 'no-store' }).end(o.datosJson())
+        return
+      }
+      const archivo = PAGINAS[ruta] ?? ruta.slice(1)
+      this.servirArchivo(archivo, res)
+    })
+
+    this.wss = new WebSocketServer({ noServer: true, maxPayload: 256 * 1024 })
+    this.http.on('upgrade', (req, socket, head) => {
+      if (new URL(req.url ?? '/', 'http://x').pathname !== '/ws') return socket.destroy()
+      this.wss.handleUpgrade(req, socket, head, (ws) => this.conectar(ws, req))
+    })
+  }
+
+  private servirArchivo(relativo: string, res: import('node:http').ServerResponse) {
+    const base = normalize(this.o.dirWeb + sep)
+    const ruta = normalize(join(base, decodeURIComponent(relativo)))
+    if (!ruta.startsWith(base) || !existsSync(ruta) || !statSync(ruta).isFile()) {
+      res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' }).end('No encontrado')
+      return
+    }
+    const cache = relativo.startsWith('assets/') ? 'public, max-age=31536000, immutable' : 'no-cache'
+    res.writeHead(200, { 'Content-Type': TIPOS[extname(ruta)] ?? 'application/octet-stream', 'Cache-Control': cache })
+    createReadStream(ruta).pipe(res)
+  }
+
+  private conectar(ws: WebSocket, req: IncomingMessage) {
+    const local = (this.o.esLocal ?? esLocal)(req)
+    let cliente: Cliente | null = null
+    // Sin «hola» en 10 s, fuera.
+    const espera = setTimeout(() => cliente || ws.close(), 10_000)
+    const enviar = (m: MensajeServidor) => ws.readyState === ws.OPEN && ws.send(JSON.stringify(m))
+
+    ws.on('message', (raw) => {
+      let m: MensajeCliente
+      try {
+        m = JSON.parse(String(raw))
+      } catch {
+        return
+      }
+      if (!cliente) {
+        if (m?.t !== 'hola' || (m.rol !== 'control' && m.rol !== 'publica')) return void enviar({ t: 'rechazado', motivo: 'rol' })
+        if (m.rol === 'control' && !local) {
+          const ip = req.socket.remoteAddress ?? ''
+          const ahora = Date.now()
+          let f = this.fallos.get(ip)
+          if (f && ahora - f.desde >= 60_000) f = undefined
+          const bloqueado = !!f && f.n >= 5
+          if (bloqueado || m.pin !== this.o.pin()) {
+            if (!bloqueado) this.fallos.set(ip, { n: (f?.n ?? 0) + 1, desde: f?.desde ?? ahora })
+            enviar({ t: 'rechazado', motivo: 'pin' })
+            setTimeout(() => ws.close(), 200)
+            return
+          }
+          this.fallos.delete(ip)
+        }
+        clearTimeout(espera)
+        cliente = { ws, rol: m.rol, previa: m.previa === true }
+        this.clientes.add(cliente)
+        enviar(this.o.vistaPara(cliente.rol))
+        this.o.alCambiarClientes()
+        return
+      }
+      // Solo el panel (control) manda acciones.
+      if (m?.t === 'accion' && cliente.rol === 'control') this.o.alMensaje(cliente, m)
+    })
+    ws.on('close', () => {
+      clearTimeout(espera)
+      if (cliente && this.clientes.delete(cliente)) this.o.alCambiarClientes()
+    })
+    ws.on('error', () => ws.close())
+  }
+
+  /** Manda a cada pantalla su vista. Se calcula una vez por rol. */
+  difundir() {
+    const cache = new Map<Rol, string>()
+    for (const c of this.clientes) {
+      if (c.ws.readyState !== c.ws.OPEN) continue
+      if (!cache.has(c.rol)) cache.set(c.rol, JSON.stringify(this.o.vistaPara(c.rol)))
+      c.ws.send(cache.get(c.rol)!)
+    }
+  }
+
+  /** Cierra las pantallas de control (al cambiar el PIN). Las de este PC vuelven a entrar solas. */
+  echarRemotos() {
+    for (const c of this.clientes) if (c.rol === 'control') c.ws.close(4001, 'pin')
+  }
+
+  cuenta() {
+    let control = 0
+    let publica = 0
+    for (const c of this.clientes) {
+      if (c.previa) continue
+      if (c.rol === 'control') control++
+      else publica++
+    }
+    return { control, publica }
+  }
+
+  /** Escucha en el puerto pedido; si está ocupado prueba los siguientes. */
+  async escuchar(puerto: number, intentos = 10): Promise<number> {
+    for (let i = 0; i < intentos; i++) {
+      const p = puerto + i
+      const ok = await new Promise<boolean>((res) => {
+        const fallo = (e: NodeJS.ErrnoException) => {
+          this.http.off('listening', bien)
+          if (e.code === 'EADDRINUSE') res(false)
+          else throw e
+        }
+        const bien = () => {
+          this.http.off('error', fallo)
+          res(true)
+        }
+        this.http.once('error', fallo)
+        this.http.once('listening', bien)
+        this.http.listen(p, '0.0.0.0')
+      })
+      if (ok) return (this.puerto = p)
+    }
+    throw new Error(`No hay ningún puerto libre entre ${puerto} y ${puerto + intentos - 1}.`)
+  }
+
+  cerrar() {
+    for (const c of this.clientes) c.ws.terminate()
+    this.wss.close()
+    this.http.close()
+  }
+}

@@ -1,0 +1,135 @@
+import '../comun/estilos.css'
+import { StrictMode, useState, type ButtonHTMLAttributes } from 'react'
+import { createRoot } from 'react-dom/client'
+import type { VistaControl } from '../../shared/protocolo'
+import { guardarPin, useConexion, type EstadoConexion } from '../comun/conexion'
+import { Inicio } from './Inicio'
+import { PanelFichas } from './Fichas'
+import { VistaPrevia } from './VistaPrevia'
+
+export type Enviar = (juego: string | null, a: unknown) => void
+
+function Punto({ estado }: { estado: EstadoConexion }) {
+  const color = estado === 'conectado' ? 'bg-acierto' : estado === 'pin' ? 'bg-fallo' : 'bg-berry animate-pulse'
+  const texto = { conectado: 'Conectado', conectando: 'Conectando…', reconectando: 'Reconectando…', pin: 'Falta el PIN' }[estado]
+  return (
+    <span className="flex items-center gap-2 text-sm text-niebla">
+      <span className={`size-2.5 rounded-full ${color}`} aria-hidden />
+      {texto}
+    </span>
+  )
+}
+
+function PedirPin({ alEnviar }: { alEnviar: (pin: string) => void }) {
+  const [pin, setPin] = useState('')
+  return (
+    <main className="grid min-h-dvh place-items-center p-6">
+      <form
+        className="panel w-full max-w-sm space-y-4 p-6"
+        onSubmit={(e) => {
+          e.preventDefault()
+          alEnviar(pin.trim())
+        }}
+      >
+        <h1 className="font-display text-2xl font-bold">Entrar al panel</h1>
+        <p className="text-niebla">Escribe el PIN que sale en el panel del PC (Inicio → Tablet), o escanea su QR.</p>
+        <input
+          className="campo text-center font-display text-2xl tracking-[0.4em]"
+          inputMode="numeric"
+          autoComplete="one-time-code"
+          pattern="\d{6}"
+          maxLength={6}
+          value={pin}
+          onChange={(e) => setPin(e.target.value.replace(/\D/g, ''))}
+          aria-label="PIN de 6 cifras"
+          autoFocus
+        />
+        <button className="boton boton-principal w-full" disabled={pin.length !== 6}>
+          Entrar
+        </button>
+      </form>
+    </main>
+  )
+}
+
+function Panel() {
+  const { vista, estado, enviar, reintentar } = useConexion('control')
+  if (estado === 'pin')
+    return (
+      <PedirPin
+        alEnviar={(pin) => {
+          guardarPin(pin)
+          reintentar()
+        }}
+      />
+    )
+  if (!vista) return <main className="grid min-h-dvh place-items-center text-niebla">Conectando con la app…</main>
+  return <Contenido v={vista} estado={estado} enviar={enviar} />
+}
+
+function Contenido({ v, estado, enviar }: { v: VistaControl; estado: EstadoConexion; enviar: Enviar }) {
+  const activo = v.juegos.find((j) => j.id === v.juego)
+  const elegir = (id: string | null) => enviar(null, { t: 'elegirJuego', id })
+  return (
+    <div className="grid min-h-dvh grid-rows-[auto_1fr]">
+      <header className="flex flex-wrap items-center gap-x-6 gap-y-2 border-b border-white/10 px-5 py-3">
+        <button className="font-display text-xl font-extrabold" onClick={() => elegir(null)}>
+          <span className="texto-atardecer">OP-Fokagames</span>
+        </button>
+        {activo && <span className="font-display text-lg font-semibold">{activo.nombre}</span>}
+        <div className="ml-auto flex items-center gap-5">
+          <span className="text-sm text-niebla" title="Fuentes de navegador de OBS conectadas">
+            OBS: <strong className="text-papel">{v.sistema.pantallas.publica}</strong>
+          </span>
+          <span className="text-sm text-niebla" title="Paneles abiertos (PC y tablets)">
+            Paneles: <strong className="text-papel">{v.sistema.pantallas.control}</strong>
+          </span>
+          <Punto estado={estado} />
+        </div>
+      </header>
+
+      <div className="grid min-h-0 content-start gap-4 p-4 lg:grid-cols-[13rem_1fr_24rem]">
+        <nav aria-label="Juegos" className="flex gap-2 overflow-x-auto lg:flex-col">
+          <BotonNav activo={v.juego === null} onClick={() => elegir(null)}>
+            Inicio
+          </BotonNav>
+          {v.juegos.map((j) => (
+            <BotonNav key={j.id} activo={v.juego === j.id} disabled={!j.disponible} onClick={() => elegir(j.id)}>
+              {j.nombre}
+              {!j.disponible && <span className="ml-auto text-xs text-niebla">pronto</span>}
+            </BotonNav>
+          ))}
+        </nav>
+
+        <main className="min-w-0">
+          {v.juego === null && <Inicio v={v} enviar={enviar} />}
+          {v.juego === 'fichas' && <PanelFichas v={v} enviar={enviar} />}
+        </main>
+
+        <aside className="hidden lg:block">
+          <VistaPrevia />
+        </aside>
+      </div>
+    </div>
+  )
+}
+
+function BotonNav({ activo, children, ...p }: { activo: boolean } & ButtonHTMLAttributes<HTMLButtonElement>) {
+  return (
+    <button
+      {...p}
+      aria-current={activo ? 'page' : undefined}
+      className={`flex shrink-0 items-center gap-2 rounded-xl px-3 py-2 text-left font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-45 ${
+        activo ? 'bg-white/12 text-papel ring-1 ring-berry/60' : 'text-niebla hover:bg-white/6 hover:text-papel'
+      }`}
+    >
+      {children}
+    </button>
+  )
+}
+
+createRoot(document.getElementById('raiz')!).render(
+  <StrictMode>
+    <Panel />
+  </StrictMode>,
+)

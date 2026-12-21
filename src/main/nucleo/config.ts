@@ -1,0 +1,62 @@
+/** Configuración de la app, en un JSON dentro de la carpeta de datos del usuario. */
+import { randomInt } from 'node:crypto'
+import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
+import { dirname, join } from 'node:path'
+
+export type Config = {
+  /** Puerto del servidor local (panel, tablet, OBS). */
+  puerto: number
+  /** PIN para entrar al panel desde otro dispositivo de la red. */
+  pin: string
+  /** De dónde se descargan los datos de OPBD. */
+  urlDatos: string
+}
+
+export const URL_DATOS = 'https://madrefoka.github.io/OP-Fokagames/datos.json'
+
+export const nuevoPin = () => String(randomInt(0, 1_000_000)).padStart(6, '0')
+
+const porDefecto = (): Config => ({ puerto: 4800, pin: nuevoPin(), urlDatos: URL_DATOS })
+
+/** Escribe primero en un temporal y luego lo renombra: si se va la luz no queda un archivo a medias. */
+export function escribirJson(ruta: string, valor: unknown) {
+  mkdirSync(dirname(ruta), { recursive: true })
+  const tmp = `${ruta}.tmp`
+  writeFileSync(tmp, JSON.stringify(valor, null, 2))
+  renameSync(tmp, ruta)
+}
+
+export function leerJson<T>(ruta: string): T | null {
+  try {
+    return existsSync(ruta) ? (JSON.parse(readFileSync(ruta, 'utf8')) as T) : null
+  } catch (e) {
+    console.warn(`[config] no se pudo leer ${ruta}:`, (e as Error).message)
+    return null
+  }
+}
+
+export class Ajustes {
+  private ruta: string
+  valor: Config
+
+  constructor(dir: string) {
+    this.ruta = join(dir, 'config.json')
+    const leida = leerJson<Partial<Config>>(this.ruta) ?? {}
+    const base = porDefecto()
+    this.valor = {
+      puerto: Number.isInteger(leida.puerto) && leida.puerto! > 1023 && leida.puerto! < 65536 ? leida.puerto! : base.puerto,
+      pin: typeof leida.pin === 'string' && /^\d{6}$/.test(leida.pin) ? leida.pin : base.pin,
+      urlDatos: typeof leida.urlDatos === 'string' && /^https?:\/\//.test(leida.urlDatos) ? leida.urlDatos : base.urlDatos,
+    }
+    this.guardar()
+  }
+
+  cambiar(parcial: Partial<Config>) {
+    this.valor = { ...this.valor, ...parcial }
+    this.guardar()
+  }
+
+  private guardar() {
+    escribirJson(this.ruta, this.valor)
+  }
+}
