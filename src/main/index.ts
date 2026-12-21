@@ -5,6 +5,7 @@ import { dirname } from 'node:path'
 import { cofreCifrado, cofreSinCifrar } from './chat/cofre'
 import { join } from 'node:path'
 import { arrancar } from './nucleo/app'
+import { crearActualizador } from './actualizar'
 
 let ventana: BrowserWindow | null = null
 let puente: BrowserWindow | null = null
@@ -38,6 +39,7 @@ app.whenReady().then(async () => {
       // Preguntas y Medios en Documentos, donde el presentador los encuentra y edita.
       dirUsuario: join(app.getPath('documents'), 'OP-Fokagames'),
       abrirCarpeta: (ruta) => void shell.openPath(ruta),
+      actualizador: crearActualizador(),
     })
   } catch (e) {
     const { dialog } = await import('electron')

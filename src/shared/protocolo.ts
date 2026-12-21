@@ -40,10 +40,27 @@ export type AccionSistema =
   | { t: 'salaEchar'; id: string }
   | { t: 'preguntasRecargar' }
   | { t: 'preguntasOlvidar'; tipo?: TipoBanco }
-  | { t: 'abrirCarpeta'; cual: 'preguntas' | 'medios' }
+  | { t: 'abrirCarpeta'; cual: 'preguntas' | 'medios' | 'usuario' }
+  | { t: 'appBuscar' }
+  | { t: 'appInstalar' }
+  | { t: 'appAuto'; auto: boolean }
   | AccionChat
 
 export type InfoJuego = { id: string; nombre: string; descripcion: string; disponible: boolean }
+
+/** Actualizaciones de la app (solo en la instalada; en desarrollo, «no-disponible»). */
+export type InfoActualizacion = {
+  estado: 'no-disponible' | 'parado' | 'buscando' | 'al-dia' | 'descargando' | 'lista' | 'error'
+  /** Versión nueva encontrada. */
+  version?: string
+  /** 0–100 al descargar. */
+  progreso?: number
+  error?: string
+  /** Buscar sola al abrir la app. */
+  auto: boolean
+  /** Última vez que buscó (ms). */
+  buscado?: number
+}
 
 export type Sistema = {
   version: string
@@ -63,6 +80,9 @@ export type Sistema = {
   medios: { carpeta: string; archivos: string[] }
   /** Si este panel puede abrir carpetas del PC (solo la app de escritorio). */
   abrirCarpetas: boolean
+  /** Carpetas del presentador. */
+  carpetas: { usuario: string; preguntas: string; medios: string }
+  actualizacion: InfoActualizacion
   /** Avisos recientes para el presentador (el más nuevo al final). */
   avisos: { id: number; texto: string; cuando: number }[]
 }

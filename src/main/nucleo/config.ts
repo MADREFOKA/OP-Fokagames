@@ -19,6 +19,8 @@ export type Config = {
   urlJugar: string
   /** Servidor PeerJS propio (vacío = el público de PeerJS). Formato host:puerto[/ruta]. */
   peer: string
+  /** Buscar actualizaciones de la app al abrirla. */
+  actualizarSola: boolean
 }
 
 export const URL_DATOS = 'https://madrefoka.github.io/OP-Fokagames/datos.json'
@@ -27,7 +29,7 @@ export const URL_JUGAR = 'https://madrefoka.github.io/OP-Fokagames/directo/jugar
 
 export const nuevoPin = () => String(randomInt(0, 1_000_000)).padStart(6, '0')
 
-const porDefecto = (): Config => ({ puerto: 4800, pin: nuevoPin(), urlDatos: URL_DATOS, twitchClientId: TWITCH_CLIENT_ID, kickCanal: '', kickChatroomId: 0, urlJugar: URL_JUGAR, peer: '' })
+const porDefecto = (): Config => ({ puerto: 4800, pin: nuevoPin(), urlDatos: URL_DATOS, twitchClientId: TWITCH_CLIENT_ID, kickCanal: '', kickChatroomId: 0, urlJugar: URL_JUGAR, peer: '', actualizarSola: true })
 
 /** Escribe primero en un temporal y luego lo renombra: si se va la luz no queda un archivo a medias. */
 export function escribirJson(ruta: string, valor: unknown) {
@@ -63,6 +65,7 @@ export class Ajustes {
       kickChatroomId: Number.isInteger(leida.kickChatroomId) && leida.kickChatroomId! > 0 ? leida.kickChatroomId! : 0,
       urlJugar: typeof leida.urlJugar === 'string' && /^https?:\/\//.test(leida.urlJugar) ? leida.urlJugar : base.urlJugar,
       peer: typeof leida.peer === 'string' ? leida.peer.trim() : '',
+      actualizarSola: leida.actualizarSola !== false,
     }
     this.guardar()
   }
