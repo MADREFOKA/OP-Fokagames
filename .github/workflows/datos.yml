@@ -1,0 +1,55 @@
+# Genera datos.json desde OPBD (rol de solo lectura) y lo publica en GitHub Pages, de donde lo descarga la app.
+# Se ejecuta cada noche, al cambiar el generador y a mano desde la pestaña Actions («Run workflow»).
+name: Datos de OPBD
+
+on:
+  schedule:
+    - cron: '41 3 * * *' # 03:41 UTC, cada día
+  push:
+    branches: [main]
+    paths: [scripts/generar-datos.mjs, .github/workflows/datos.yml, web-publica/**]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  generar:
+    runs-on: ubuntu-latest
+    env:
+      ELECTRON_SKIP_BINARY_DOWNLOAD: '1'
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Leer OPBD
+        run: npm run datos
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+      - name: Preparar la web
+        run: |
+          mkdir -p pages
+          cp -r web-publica/. pages/
+          cp datos/datos.json pages/datos.json
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: pages
+
+  publicar:
+    needs: generar
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - id: deploy
+        uses: actions/deploy-pages@v5

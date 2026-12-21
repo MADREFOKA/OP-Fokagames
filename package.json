@@ -1,0 +1,92 @@
+{
+  "name": "op-fokagames",
+  "productName": "OP-Fokagames",
+  "version": "0.1.0",
+  "description": "Juegos de One Piece para directos y podcasts: panel, overlay para OBS, tablet y móviles.",
+  "author": "Madrefoka",
+  "license": "MIT",
+  "private": true,
+  "main": "dist/main/index.cjs",
+  "scripts": {
+    "dev": "npm run build && electron .",
+    "build": "npm run build:web && npm run build:main",
+    "build:web": "vite build",
+    "build:main": "node scripts/build-main.mjs",
+    "servidor": "npm run build && node scripts/servidor-dev.mjs",
+    "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p tsconfig.node.json --noEmit",
+    "test": "vitest run",
+    "datos": "node scripts/generar-datos.mjs",
+    "dist": "npm run build && electron-builder --win"
+  },
+  "dependencies": {},
+  "devDependencies": {
+    "@fontsource-variable/bricolage-grotesque": "^5.3.2",
+    "@fontsource-variable/figtree": "^5.3.1",
+    "@tailwindcss/vite": "^4.3.5",
+    "@types/node": "^22.10.0",
+    "@types/qrcode": "^1.5.6",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.2.0",
+    "@types/ws": "^8.18.2",
+    "@vitejs/plugin-react": "^6.3.1",
+    "electron": "^45.8.2",
+    "electron-builder": "^26.18.0",
+    "esbuild": "^0.28.2",
+    "pg": "^8.23.1",
+    "qrcode": "^1.5.4",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "tailwindcss": "^4.3.5",
+    "typescript": "^5.9.3",
+    "vite": "^8.4.4",
+    "vitest": "^5.1.2",
+    "ws": "^8.23.4"
+  },
+  "build": {
+    "appId": "com.madrefoka.opfokagames",
+    "productName": "OP-Fokagames",
+    "copyright": "Madrefoka",
+    "directories": {
+      "output": "release",
+      "buildResources": "build"
+    },
+    "files": [
+      "dist/**/*",
+      "package.json"
+    ],
+    "extraResources": [
+      {
+        "from": "datos/datos.json",
+        "to": "datos.json"
+      }
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "build/icon.ico",
+      "requestedExecutionLevel": "asInvoker"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "OP-Fokagames",
+      "deleteAppDataOnUninstall": false
+    },
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "MADREFOKA",
+        "repo": "OP-Fokagames"
+      }
+    ]
+  }
+}

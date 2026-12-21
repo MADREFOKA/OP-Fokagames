@@ -1,1 +1,55 @@
 # OP-Fokagames
+
+Juegos de One Piece para directos y podcasts. Una app de Windows con:
+
+- **Panel** para el presentador, en el PC o en una tablet de la misma wifi (con QR y PIN).
+- **Overlay para OBS**: una fuente de navegador transparente que va encima de las cámaras.
+- **Datos de OPBD** (personajes, barcos, islas, sagas, arcos…) sin llevar ninguna contraseña dentro de la app.
+
+## Usarla
+
+1. Descarga el instalador (`OP-Fokagames Setup x.y.z.exe`) y ábrelo. Windows puede avisar con SmartScreen la primera vez: «Más información» → «Ejecutar de todas formas».
+2. En OBS: **Fuente de navegador** → URL `http://127.0.0.1:4800/overlay`, ancho 1920, alto 1080. Ponla encima de las cámaras.
+3. Tablet: en el panel, **Inicio → Tablet**, escanea el QR (misma wifi). Si Windows pregunta por el firewall, permite «Redes privadas».
+
+## Cómo está hecha
+
+```
+src/shared/   Lógica sin dependencias: tipos de datos, protocolo, buscador y cada juego (funciones puras)
+src/main/     Núcleo (Node/Electron): motor de estado, servidor local http + WebSocket, configuración, datos
+src/web/      Pantallas (React): panel, overlay de OBS y jugar (móviles)
+scripts/      Compilación y generador de datos.json
+web-publica/  Lo que se publica en GitHub Pages junto a datos.json
+```
+
+- El **núcleo es la única fuente de verdad**: guarda el estado de todos los juegos y aplica las acciones con
+  funciones puras. Cada pantalla recibe su vista: **control** (panel y tablet, con respuestas) o **pública**
+  (OBS, nunca lleva nada secreto). Si se recarga una pantalla, recupera la partida al instante; si se cierra la
+  app, la partida se guarda en `partida.json`.
+- Un juego es un módulo con `inicial`, `aplicar`, `control` y `publica` (`src/shared/juego.ts`).
+
+## Datos de OPBD
+
+`scripts/generar-datos.mjs` lee OPBD con un rol de **solo lectura** y escribe `datos/datos.json`. Lo ejecuta
+GitHub Actions («Datos de OPBD») cada noche y lo publica en GitHub Pages; la app lo descarga al arrancar, lo
+guarda en caché y lleva una copia dentro del instalador.
+
+Hace falta, una vez:
+
+1. Crear el rol `opfokagames_lectura` en Neon (SQL en el plan del proyecto).
+2. En GitHub → Settings → Secrets and variables → Actions: secreto `DATABASE_URL` con su cadena de conexión.
+3. En GitHub → Settings → Pages: «Source» = **GitHub Actions**.
+
+## Desarrollo
+
+```bash
+npm install
+npm run servidor     # el núcleo sin Electron: abre http://127.0.0.1:4800/panel en el navegador
+npm run dev          # la app con Electron
+npm test             # pruebas
+npm run typecheck
+npm run dist         # instalador de Windows (en Windows)
+```
+
+Cada cambio subido a GitHub compila el instalador («Instalador de Windows» en Actions, artefacto `instalador`).
+Al crear una etiqueta `vX.Y.Z` se publica además en Releases.
