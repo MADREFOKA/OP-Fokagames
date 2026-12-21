@@ -12,7 +12,7 @@ export type EstadoConexion = 'conectando' | 'conectado' | 'reconectando' | 'pin'
 const CLAVE_PIN = 'opf-pin'
 
 /** El PIN llega en el QR (?pin=…); se guarda y se quita de la barra de direcciones. */
-function pinGuardado(): string | undefined {
+export function pinGuardado(): string | undefined {
   const url = new URL(location.href)
   const delQr = url.searchParams.get('pin')
   if (delQr) {

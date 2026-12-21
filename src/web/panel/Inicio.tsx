@@ -2,6 +2,7 @@ import { useState } from 'react'
 import type { VistaControl } from '../../shared/protocolo'
 import type { Enviar } from './main'
 import { Sala } from './Sala'
+import { Preguntas } from './Preguntas'
 
 function Copiar({ texto }: { texto: string }) {
   const [hecho, setHecho] = useState(false)
@@ -100,6 +101,8 @@ export function Inicio({ v, enviar }: { v: VistaControl; enviar: Enviar }) {
       </section>
 
       <Sala v={v} enviar={enviar} />
+
+      <Preguntas v={v} enviar={enviar} />
 
       <section className="panel space-y-2 p-5">
         <div className="flex items-center gap-3">

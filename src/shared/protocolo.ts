@@ -8,6 +8,7 @@
  */
 import type { AccionChat, InfoChat } from './chat'
 import type { InfoDatos } from './datos'
+import type { InfoBanco, TipoBanco } from './preguntas'
 import type { EstadoSala } from './sala'
 
 export type Rol = 'control' | 'publica'
@@ -32,6 +33,9 @@ export type AccionSistema =
   | { t: 'salaAbrir'; abierta: boolean }
   | { t: 'salaNueva' }
   | { t: 'salaEchar'; id: string }
+  | { t: 'preguntasRecargar' }
+  | { t: 'preguntasOlvidar'; tipo?: TipoBanco }
+  | { t: 'abrirCarpeta'; cual: 'preguntas' | 'medios' }
   | AccionChat
 
 export type InfoJuego = { id: string; nombre: string; descripcion: string; disponible: boolean }
@@ -49,6 +53,11 @@ export type Sistema = {
   pantallas: { control: number; publica: number }
   datos: InfoDatos
   chat: InfoChat
+  preguntas: InfoBanco
+  /** Archivos de la carpeta Medios (animaciones y sonidos), servidos en /medios/. */
+  medios: { carpeta: string; archivos: string[] }
+  /** Si este panel puede abrir carpetas del PC (solo la app de escritorio). */
+  abrirCarpetas: boolean
   /** Avisos recientes para el presentador (el más nuevo al final). */
   avisos: { id: number; texto: string; cuando: number }[]
 }

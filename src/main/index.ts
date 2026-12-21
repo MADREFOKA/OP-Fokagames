@@ -35,6 +35,9 @@ app.whenReady().then(async () => {
           })
         : cofreSinCifrar(app.getPath('userData')),
       fetchWeb: (url, init) => net.fetch(String(url), init as RequestInit),
+      // Preguntas y Medios en Documentos, donde el presentador los encuentra y edita.
+      dirUsuario: join(app.getPath('documents'), 'OP-Fokagames'),
+      abrirCarpeta: (ruta) => void shell.openPath(ruta),
     })
   } catch (e) {
     const { dialog } = await import('electron')

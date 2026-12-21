@@ -7,6 +7,8 @@ import { Inicio } from './Inicio'
 import { PanelChat } from './Chat'
 import { PanelFichas } from './Fichas'
 import { PanelPulsador } from './Pulsador'
+import { PanelQuizz } from './Quizz'
+import { PanelYonkoncurso } from './Yonkoncurso'
 import { PanelVotacion } from './Votacion'
 import { VistaPrevia } from './VistaPrevia'
 
@@ -151,6 +153,8 @@ function Contenido({ v, estado, enviar }: { v: VistaControl; estado: EstadoConex
               {v.juego === 'fichas' && <PanelFichas v={v} enviar={enviar} />}
               {v.juego === 'votacion' && <PanelVotacion v={v} enviar={enviar} />}
               {v.juego === 'pulsador' && <PanelPulsador v={v} enviar={enviar} />}
+              {v.juego === 'yonkoncurso' && <PanelYonkoncurso v={v} enviar={enviar} />}
+              {v.juego === 'quizz' && <PanelQuizz v={v} enviar={enviar} />}
             </>
           )}
         </main>

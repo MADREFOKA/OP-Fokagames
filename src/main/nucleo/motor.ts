@@ -4,7 +4,8 @@
  */
 import type { MensajeChat } from '../../shared/chat'
 import type { Datos } from '../../shared/datos'
-import type { Contexto, ModuloJuego } from '../../shared/juego'
+import type { Contexto, Efecto, ModuloJuego } from '../../shared/juego'
+import { BANCO_VACIO, type Banco } from '../../shared/preguntas'
 import type { AccionSistema, Sistema, VistaControl, VistaPublica } from '../../shared/protocolo'
 import { CATALOGO } from '../../shared/juegos'
 import { limpiarNombre, MAX_JUGADORES, nombreLibre, nuevoCodigo, type EstadoSala, type VistaJugador } from '../../shared/sala'
@@ -17,6 +18,9 @@ export type OpcionesMotor = {
   guardado?: Partial<EstadoApp> | null
   azar?: () => number
   ahora?: () => number
+  preguntas?: () => Banco
+  /** Lo que piden los juegos hacer fuera (preguntas usadas, timeouts…). */
+  efectos?: (juego: string, efectos: Efecto[]) => void
   /** Acciones de sistema que no son del motor (actualizar datos, PIN nuevo…). */
   sistema?: (a: AccionSistema) => void
 }
@@ -46,13 +50,29 @@ export class Motor {
   }
 
   private ctx(): Contexto {
-    return { datos: this.o.datos(), ahora: (this.o.ahora ?? Date.now)(), azar: this.o.azar ?? Math.random, sala: this.estado.sala }
+    return { datos: this.o.datos(), ahora: (this.o.ahora ?? Date.now)(), azar: this.o.azar ?? Math.random, sala: this.estado.sala, preguntas: this.o.preguntas?.() ?? BANCO_VACIO }
   }
 
   private estadoDe(id: string) {
     const m = this.modulos.get(id)!
     if (!(id in this.estado.juegos)) this.estado = { ...this.estado, juegos: { ...this.estado.juegos, [id]: m.inicial() } }
     return this.estado.juegos[id]
+  }
+
+  /** Guarda el estado nuevo de un juego, pide sus efectos y avisa. */
+  private poner(id: string, antes: unknown, despues: unknown, ctx: Contexto) {
+    this.estado = { ...this.estado, juegos: { ...this.estado.juegos, [id]: despues } }
+    const m = this.modulos.get(id)!
+    if (m.efectos && this.o.efectos) {
+      let ef: Efecto[] = []
+      try {
+        ef = m.efectos(antes, despues, ctx)
+      } catch (err) {
+        console.error(`[motor] ${id} falló al calcular efectos:`, err)
+      }
+      if (ef.length) this.o.efectos(id, ef)
+    }
+    this.avisar()
   }
 
   alCambiar(f: () => void) {
@@ -86,15 +106,15 @@ export class Motor {
     if (!id || !mod?.chat) return false
     const antes = this.estadoDe(id)
     let despues: unknown
+    const ctx = this.ctx()
     try {
-      despues = mod.chat(antes, m, this.ctx())
+      despues = mod.chat(antes, m, ctx)
     } catch (err) {
       console.error(`[motor] ${id} falló con un mensaje del chat:`, err)
       return false
     }
     if (despues === antes) return false
-    this.estado = { ...this.estado, juegos: { ...this.estado.juegos, [id]: despues } }
-    this.avisar()
+    this.poner(id, antes, despues, ctx)
     return true
   }
 
@@ -110,15 +130,15 @@ export class Motor {
     if (!m) return false
     const antes = this.estadoDe(juego)
     let despues: unknown
+    const ctx = this.ctx()
     try {
-      despues = m.aplicar(antes, a, this.ctx())
+      despues = m.aplicar(antes, a, ctx)
     } catch (err) {
       console.error(`[motor] ${juego} falló con la acción ${a.t}:`, err)
       return false
     }
     if (despues === antes) return false
-    this.estado = { ...this.estado, juegos: { ...this.estado.juegos, [juego]: despues } }
-    this.avisar()
+    this.poner(juego, antes, despues, ctx)
     return true
   }
 
@@ -135,7 +155,9 @@ export class Motor {
       case 'reiniciarJuego': {
         const m = this.modulos.get(a.id)
         if (!m) return false
-        this.estado = { ...this.estado, juegos: { ...this.estado.juegos, [a.id]: m.inicial() } }
+        const actual = this.estado.juegos[a.id]
+        const nuevo = m.reiniciar && actual !== undefined ? m.reiniciar(actual) : m.inicial()
+        this.estado = { ...this.estado, juegos: { ...this.estado.juegos, [a.id]: nuevo } }
         this.avisar()
         return true
       }
@@ -207,15 +229,15 @@ export class Motor {
     if (!juego || !m?.jugador || !this.esJugador(id)) return false
     const antes = this.estadoDe(juego)
     let despues: unknown
+    const ctx = this.ctx()
     try {
-      despues = m.jugador.aplicar(antes, id, a, this.ctx())
+      despues = m.jugador.aplicar(antes, id, a, ctx)
     } catch (err) {
       console.error(`[motor] ${juego} falló con una acción de jugador:`, err)
       return false
     }
     if (despues === antes) return false
-    this.estado = { ...this.estado, juegos: { ...this.estado.juegos, [juego]: despues } }
-    this.avisar()
+    this.poner(juego, antes, despues, ctx)
     return true
   }
 

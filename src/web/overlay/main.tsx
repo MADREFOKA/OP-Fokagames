@@ -7,6 +7,9 @@ import { OverlayVotacion } from './Votacion'
 import { OverlayPulsador } from './Pulsador'
 import type { VistaPulsadorPublica } from '../../shared/juegos/pulsador'
 import { useConexion } from '../comun/conexion'
+import { OverlayQuizz, OverlayYonkoncurso } from './Concurso'
+import type { VistaYonkoPublica } from '../../shared/juegos/yonkoncurso'
+import type { VistaQuizzPublica } from '../../shared/juegos/quizz'
 import { Imagen } from '../comun/Imagen'
 
 /** Lienzo fijo de 1920×1080 escalado a la ventana: se ve igual en OBS y en la vista previa. */
@@ -64,6 +67,8 @@ function Overlay() {
       {vista.juego === 'fichas' && vista.publica ? <Fichas v={vista.publica as VistaFichas} /> : null}
       {vista.juego === 'votacion' && vista.publica ? <OverlayVotacion v={vista.publica as VistaVotacionPublica} /> : null}
       {vista.juego === 'pulsador' && vista.publica ? <OverlayPulsador v={vista.publica as VistaPulsadorPublica} /> : null}
+      {vista.juego === 'yonkoncurso' && vista.publica ? <OverlayYonkoncurso v={vista.publica as VistaYonkoPublica} /> : null}
+      {vista.juego === 'quizz' && vista.publica ? <OverlayQuizz v={vista.publica as VistaQuizzPublica} /> : null}
     </Lienzo>
   )
 }

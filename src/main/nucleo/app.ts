@@ -1,4 +1,5 @@
 /** Arranca el núcleo: configuración, datos, motor y servidor. Lo usan Electron y el modo sin ventana. */
+import { mkdirSync, readdirSync } from 'node:fs'
 import { networkInterfaces } from 'node:os'
 import { join } from 'node:path'
 import QRCode from 'qrcode'
@@ -8,6 +9,7 @@ import { MODULOS } from '../../shared/juegos'
 import { CentroChat } from '../chat/centro'
 import { cofreSinCifrar, type Cofre } from '../chat/cofre'
 import { Ajustes, escribirJson, leerJson, leerPeer, nuevoPin } from './config'
+import { BancoPreguntas } from './banco'
 import { Almacen } from './datos'
 import { Motor, type EstadoApp } from './motor'
 import { RedSala } from './redSala'
@@ -27,6 +29,10 @@ export type OpcionesApp = {
   cofre?: Cofre
   /** fetch para webs con Cloudflare (Kick). En Electron, el de Chromium. */
   fetchWeb?: typeof fetch
+  /** Carpeta visible del presentador (Documentos/OP-Fokagames) con Preguntas y Medios. Por defecto, dentro de `dir`. */
+  dirUsuario?: string
+  /** Abrir una carpeta en el explorador (solo Electron). */
+  abrirCarpeta?: (ruta: string) => void
   /** Para pruebas: opciones de los conectores. */
   chat?: Partial<import('../chat/centro').OpcionesCentro>
 }
@@ -45,6 +51,20 @@ export async function arrancar(o: OpcionesApp) {
   const almacen = new Almacen(o.dir, o.datosIncluidos)
   almacen.cargarLocal()
   let datosJson = JSON.stringify(almacen.datos)
+
+  const dirUsuario = o.dirUsuario ?? o.dir
+  const banco = new BancoPreguntas(join(dirUsuario, 'Preguntas'))
+  banco.cargar()
+  const dirMedios = join(dirUsuario, 'Medios')
+  mkdirSync(dirMedios, { recursive: true })
+  const listarMedios = () => {
+    try {
+      return readdirSync(dirMedios, { withFileTypes: true }).filter((d) => d.isFile() && !d.name.startsWith('.')).map((d) => d.name).sort().slice(0, 300)
+    } catch {
+      return []
+    }
+  }
+  let medios = listarMedios()
 
   const rutaPartida = join(o.dir, 'partida.json')
   let servidor: Servidor | undefined
@@ -70,8 +90,23 @@ export async function arrancar(o: OpcionesApp) {
     modulos: MODULOS,
     datos: () => almacen.datos,
     guardado: leerJson<EstadoApp>(rutaPartida),
+    preguntas: () => banco.banco,
+    efectos: (_juego, efectos) => {
+      for (const ef of efectos) {
+        if (ef.t === 'usadas') banco.marcarUsadas(ef.ids)
+        else if (ef.t === 'chat') void chat.accion(ef.a).catch((e) => avisar(`Error del chat: ${(e as Error).message}`))
+      }
+    },
     sistema: (a) => {
       if (a.t === 'actualizarDatos') void actualizarDatos()
+      else if (a.t === 'preguntasRecargar') {
+        banco.cargar()
+        medios = listarMedios()
+        motor.refrescar()
+      } else if (a.t === 'preguntasOlvidar') {
+        banco.olvidarUsadas(a.tipo === 'yonkoncurso' || a.tipo === 'quizz' || a.tipo === 'pasapalabra' ? a.tipo : undefined)
+        motor.refrescar()
+      } else if (a.t === 'abrirCarpeta') o.abrirCarpeta?.(a.cual === 'medios' ? dirMedios : banco.carpeta)
       else if (a.t === 'salaEchar') red.echar(String(a.id))
       else if (a.t === 'salaNueva') void prepararQr().then(() => motor.refrescar())
       else if (a.t !== 'nuevoPin') void chat.accion(a as AccionChat).catch((e) => avisar(`Error del chat: ${(e as Error).message}`))
@@ -130,6 +165,9 @@ export async function arrancar(o: OpcionesApp) {
     pantallas: servidor!.cuenta(),
     datos: almacen.info,
     chat: chat.info(),
+    preguntas: banco.info,
+    medios: { carpeta: dirMedios, archivos: medios },
+    abrirCarpetas: !!o.abrirCarpeta,
     avisos,
   })
 
@@ -148,6 +186,12 @@ export async function arrancar(o: OpcionesApp) {
       motor.aplicar(typeof m.juego === 'string' ? m.juego : null, m.a)
     },
     alCambiarClientes: () => motor.refrescar(),
+    dirMedios,
+    subirPreguntas: (nombre, texto) => {
+      const r = banco.importar(nombre, texto)
+      motor.refrescar()
+      return r
+    },
     jugadorLan: {
       hola: (id, nombre, enviar, cerrar) => red.hola(id, nombre, { via: 'lan', enviar, cerrar }),
       mensaje: (id, m) => red.mensaje(id, m),
@@ -193,6 +237,7 @@ export async function arrancar(o: OpcionesApp) {
     servidor,
     chat,
     red,
+    banco,
     cerrar() {
       clearTimeout(guardar)
       motor.parar()

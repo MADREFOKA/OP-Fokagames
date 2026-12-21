@@ -2,10 +2,12 @@ import type { ModuloJuego } from '../juego'
 import type { InfoJuego } from '../protocolo'
 import { fichas } from './fichas'
 import { pulsador } from './pulsador'
+import { quizz } from './quizz'
+import { yonkoncurso } from './yonkoncurso'
 import { votacion } from './votacion'
 
 /** Juegos ya hechos. */
-export const MODULOS: ModuloJuego[] = [fichas, votacion, pulsador]
+export const MODULOS: ModuloJuego[] = [fichas, votacion, pulsador, yonkoncurso, quizz]
 
 /** Los que llegan en las siguientes fases (se ven en el panel como «próximamente»). */
 const PROXIMOS: Omit<InfoJuego, 'disponible'>[] = [
@@ -20,5 +22,5 @@ const PROXIMOS: Omit<InfoJuego, 'disponible'>[] = [
 
 export const CATALOGO: InfoJuego[] = [
   ...MODULOS.map((m) => ({ id: m.id, nombre: m.nombre, descripcion: m.descripcion, disponible: true })),
-  ...PROXIMOS.map((p) => ({ ...p, disponible: false })),
+  ...PROXIMOS.filter((p) => !MODULOS.some((m) => m.id === p.id)).map((p) => ({ ...p, disponible: false })),
 ]

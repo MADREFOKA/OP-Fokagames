@@ -1,6 +1,7 @@
 /** Cómo se define un juego: estado inicial, una función pura que aplica acciones y sus dos vistas. */
-import type { MensajeChat } from './chat'
+import type { AccionChat, MensajeChat } from './chat'
 import type { Datos } from './datos'
+import type { Banco } from './preguntas'
 import type { EstadoSala } from './sala'
 
 export type Contexto = {
@@ -10,7 +11,15 @@ export type Contexto = {
   azar: () => number
   /** Jugadores de la sala de móviles (conectados o no). */
   sala: EstadoSala
+  /** Preguntas del presentador (CSV) y cuáles se han usado ya. */
+  preguntas: Banco
 }
+
+/**
+ * Lo que un juego pide hacer fuera de él al cambiar de estado (los juegos son puros y no tocan nada):
+ * marcar preguntas como usadas, un timeout en el chat, un mensaje en el chat.
+ */
+export type Efecto = { t: 'usadas'; ids: string[] } | { t: 'chat'; a: Extract<AccionChat, { t: 'timeout' } | { t: 'decir' }> }
 
 export type ModuloJuego<E = unknown, A = unknown> = {
   id: string
@@ -31,6 +40,10 @@ export type ModuloJuego<E = unknown, A = unknown> = {
     /** `a` viene de un móvil: no es de fiar, hay que comprobarlo. */
     aplicar: (e: E, id: string, a: unknown, ctx: Contexto) => E
   }
+  /** Opcional: efectos de pasar de `antes` a `despues`. */
+  efectos?: (antes: E, despues: E, ctx: Contexto) => Efecto[]
+  /** Opcional: qué se conserva al reiniciar el juego (p. ej. el ranking de campeones). Por defecto, nada. */
+  reiniciar?: (e: E) => E
   /** Opcional: cuándo cambia sola la vista (fin de una cuenta atrás), para avisar a las pantallas a tiempo. */
   proximoCambio?: (e: E, ctx: Contexto) => number | null
 }
