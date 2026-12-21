@@ -30,7 +30,8 @@ function PedirNombre({ alEntrar }: { alEntrar: (n: string) => void }) {
           alEntrar(l)
         }}
       >
-        <h1 className="font-display text-3xl font-extrabold texto-atardecer">OP-Fokagames</h1>
+        <img src="logo.png" alt="" className="mx-auto size-24" />
+        <h1 className="text-center font-display text-3xl font-extrabold texto-atardecer">OP-Fokagames</h1>
         {codigo && (
           <p className="text-niebla">
             Sala <strong className="font-display tracking-[0.2em] text-berry">{codigo}</strong>

@@ -142,7 +142,7 @@ export function PanelQuizz({ v, enviar }: { v: VistaControl; enviar: Enviar }) {
               {(['bien', 'mal'] as const).map((k) => (
                 <div key={k} className="flex flex-wrap items-center gap-3">
                   <span className="w-20 font-semibold">{k === 'bien' ? 'Acierto' : 'Fallo'}</span>
-                  <ElegirMedio tipo="sonido" etiqueta={k === 'bien' ? 'Sonido de acierto' : 'Sonido de fallo'} valor={e.sonidos?.[k] ?? ''} defecto={`app:sonidos/${k}.wav`} medios={v.sistema.medios.archivos} enviar={enviar} onCambio={(s) => a({ t: 'ajustes', sonidos: { [k]: s } })} />
+                  <ElegirMedio tipo="sonido" etiqueta={k === 'bien' ? 'Sonido de acierto' : 'Sonido de fallo'} valor={e.sonidos?.[k] ?? ''} defecto={`app:sonidos/${k}.ogg`} medios={v.sistema.medios.archivos} enviar={enviar} onCambio={(s) => a({ t: 'ajustes', sonidos: { [k]: s } })} />
                 </div>
               ))}
             </div>

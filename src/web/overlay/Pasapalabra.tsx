@@ -141,5 +141,5 @@ function Resultado({ v }: { v: VistaPasaPublica }) {
 /** Acierto y fallo con los sonidos de la app (se apagan en el tema). */
 function Sonidos({ v }: { v: VistaPasaPublica }) {
   const ev = v.evento
-  return <Momento evento={ev && ev.tipo !== 'pasa' ? { n: ev.n, sonido: `app:sonidos/${ev.tipo}.wav` } : ev ? { n: ev.n } : null} />
+  return <Momento evento={ev && ev.tipo !== 'pasa' ? { n: ev.n, sonido: `app:sonidos/${ev.tipo}.ogg` } : ev ? { n: ev.n } : null} />
 }

@@ -104,15 +104,19 @@ function Respuestas({ v }: { v: VistaYonkoPublica }) {
   )
 }
 
+/** Mismo orden y nombres que el overlay antiguo. */
+const ORDEN_OBS = ['cambio', 'cincuenta', 'sacrificio', 'llamada', 'ruleta', 'voto'] as const
+const NOMBRE_OBS: Record<(typeof COMODINES)[number], string> = { ...NOMBRE_COMODIN, voto: 'Chat' }
+
 function Comodines({ v }: { v: VistaYonkoPublica }) {
   return (
     <div className="flex justify-end gap-3">
-      {COMODINES.map((c) => {
+      {ORDEN_OBS.map((c) => {
         const usado = v.usados.includes(c)
         return (
           <div key={c} className={`flex flex-col items-center gap-1 transition-[opacity,filter] duration-500 ${usado ? 'opacity-15 grayscale' : ''}`}>
             <img src={fuente(v.imagenes[c])} alt="" className="size-[72px] rounded-xl border-[3px] border-black object-cover shadow-[0_4px_14px_rgb(0_0_0/0.7)]" />
-            <span className="font-[Barlow_Condensed] text-[13px] font-bold uppercase tracking-wider text-white [text-shadow:0_1px_4px_rgb(0_0_0/0.9)]">{NOMBRE_COMODIN[c]}</span>
+            <span className="font-[Barlow_Condensed] text-[13px] font-bold uppercase tracking-wider text-white [text-shadow:0_1px_4px_rgb(0_0_0/0.9)]">{NOMBRE_OBS[c]}</span>
           </div>
         )
       })}

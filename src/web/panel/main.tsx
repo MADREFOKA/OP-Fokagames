@@ -114,7 +114,8 @@ function Contenido({ v, estado, enviar }: { v: VistaControl; estado: EstadoConex
   return (
     <div className="grid min-h-dvh grid-rows-[auto_1fr]">
       <header className="flex flex-wrap items-center gap-x-6 gap-y-2 border-b border-white/10 px-5 py-3">
-        <button className="font-display text-xl font-extrabold" onClick={() => elegir(null)}>
+        <button className="flex items-center gap-2 font-display text-xl font-extrabold" onClick={() => elegir(null)}>
+          <img src="logo.png" alt="" className="size-8" />
           <span className="texto-atardecer">OP-Fokagames</span>
         </button>
         {(pagina !== 'juego' || activo) && <span className="font-display text-lg font-semibold">{pagina === 'chat' ? 'Chat' : pagina === 'diseno' ? 'Diseño de OBS' : activo!.nombre}</span>}

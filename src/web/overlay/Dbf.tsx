@@ -31,9 +31,12 @@ function Marcador({ v }: { v: VistaDbfPublica }) {
     <header className="ov-entra ov-panel flex items-center justify-between gap-6 px-8 py-3">
       {lado(v.equipos[0], false)}
       {v.saga && (
-        <div className="w-[320px] shrink-0 text-center">
+        <div className="flex w-[360px] shrink-0 items-center justify-center gap-3 text-center">
+          <img src="logo-dbf.png" alt="" className="size-[84px] shrink-0 object-contain" />
+          <div className="min-w-0">
           <p className="ov-etiqueta text-[15px]">{v.desempate ? 'Desempate' : `Ronda ${v.saga.n} / ${v.saga.total}`}</p>
           <p className="ov-titulo truncate text-[38px]">{v.saga.nombre}</p>
+          </div>
         </div>
       )}
       {lado(v.equipos[1], true)}
@@ -155,7 +158,8 @@ function Resumen({ v }: { v: VistaDbfPublica }) {
 function Ganador({ v }: { v: VistaDbfPublica }) {
   const g = v.ganador === 'empate' || v.ganador === null ? null : v.equipos[v.ganador]
   return (
-    <article className="ov-entra ov-panel space-y-3 px-12 py-12 text-center">
+    <article className="ov-entra ov-panel space-y-3 px-12 py-10 text-center">
+      <img src="logo-dbf.png" alt="" className="mx-auto size-40 object-contain" />
       <p className="ov-etiqueta text-[26px]">{g ? 'Gana el Davy Back Fight' : 'Final'}</p>
       <p className="ov-titulo text-[130px]" style={{ color: g?.color ?? 'var(--c-acento)' }}>
         {g ? g.nombre : 'Empate'}
@@ -212,7 +216,7 @@ export function OverlayDbf({ v }: { v: VistaDbfPublica }) {
       <Caja id="resumen">{v.fase === 'saga-fin' && v.resumen ? <Resumen v={v} /> : null}</Caja>
       <Caja id="ganador">{v.fase === 'fin' ? <Ganador v={v} /> : null}</Caja>
       <Caja id="aviso">{aviso ? <Aviso a={aviso} /> : null}</Caja>
-      <Momento evento={ev && (ev.tipo === 'bien' || ev.tipo === 'mal') ? { n: ev.n, sonido: `app:sonidos/${ev.tipo}.wav` } : ev ? { n: ev.n } : null} />
+      <Momento evento={ev && (ev.tipo === 'bien' || ev.tipo === 'mal') ? { n: ev.n, sonido: `app:sonidos/${ev.tipo}.ogg` } : ev ? { n: ev.n } : null} />
     </>
   )
 }

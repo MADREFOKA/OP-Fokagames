@@ -44,22 +44,23 @@ export type Ajustes = {
 
 /** Lo que trae la app de serie: imágenes de los comodines y sonidos (como en el Fokajuegos antiguo). */
 export const IMAGEN_COMODIN: Record<Comodin, string> = {
-  cincuenta: 'app:comodines/cincuenta.svg',
-  voto: 'app:comodines/voto.svg',
-  sacrificio: 'app:comodines/sacrificio.svg',
-  cambio: 'app:comodines/cambio.svg',
-  llamada: 'app:comodines/llamada.svg',
-  ruleta: 'app:comodines/ruleta.svg',
+  cincuenta: 'app:comodines/cincuenta.jpg',
+  voto: 'app:comodines/voto.jpg',
+  sacrificio: 'app:comodines/sacrificio.jpg',
+  cambio: 'app:comodines/cambio.jpg',
+  llamada: 'app:comodines/llamada.jpg',
+  ruleta: 'app:comodines/ruleta.jpg',
 }
 export const SONIDO_EVENTO: Record<Evento, string> = {
-  bien: 'app:sonidos/bien.wav',
-  mal: 'app:sonidos/mal.wav',
-  cincuenta: 'app:sonidos/mitad.wav',
-  voto: 'app:sonidos/chat.wav',
-  sacrificio: 'app:sonidos/vida.wav',
-  cambio: 'app:sonidos/cambio.wav',
-  llamada: 'app:sonidos/llamada.wav',
-  ruleta: 'app:sonidos/ruleta.wav',
+  bien: 'app:sonidos/bien.ogg',
+  mal: 'app:sonidos/mal.ogg',
+  cincuenta: 'app:sonidos/mitad.ogg',
+  voto: 'app:sonidos/chat.ogg',
+  sacrificio: 'app:sonidos/vida.ogg',
+  cambio: 'app:sonidos/cambio.ogg',
+  llamada: 'app:sonidos/llamada.ogg',
+  // El original no tenía sonido para la ruleta.
+  ruleta: '',
 }
 
 export type Activo =

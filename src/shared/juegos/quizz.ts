@@ -138,7 +138,7 @@ export const quizz = definirJuego<EstadoQuizz, AccionQuizz>({
     acierto: e.fase === 'resuelta' ? e.acierto : null,
     final: e.final,
     campeones: e.verCampeones ? e.campeones.slice(0, 10) : null,
-    evento: e.evento ? { ...e.evento, sonido: (e.sonidos ?? inicial().sonidos)[e.evento.tipo] || `app:sonidos/${e.evento.tipo}.wav` } : null,
+    evento: e.evento ? { ...e.evento, sonido: (e.sonidos ?? inicial().sonidos)[e.evento.tipo] || `app:sonidos/${e.evento.tipo}.ogg` } : null,
     rondas: rondasDe(e),
     puntos: e.ronda > 1 ? rondasDe(e)[Math.min(e.ronda - 1, rondasDe(e).length) - 1].puntos : 0,
   }),

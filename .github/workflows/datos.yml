@@ -43,7 +43,7 @@ jobs:
           mkdir -p pages/directo
           cp -r web-publica/. pages/
           cp datos/datos.json pages/datos.json
-          cp dist/web/jugar.html dist/web/favicon.ico pages/directo/
+          cp dist/web/jugar.html dist/web/favicon.ico dist/web/logo.png pages/directo/
           cp -r dist/web/assets pages/directo/
       - uses: actions/upload-pages-artifact@v5
         with:

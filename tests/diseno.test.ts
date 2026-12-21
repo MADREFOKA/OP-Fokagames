@@ -47,8 +47,8 @@ describe('diseño de OBS', () => {
 
   it('probar un medio desde el panel llega a OBS', () => {
     const m = new Motor({ modulos: MODULOS, datos: () => DATOS })
-    m.aplicar(null, { t: 'probarMedio', src: 'app:sonidos/bien.wav' })
-    expect(m.vistaPublica().prueba).toEqual({ src: 'app:sonidos/bien.wav', n: 1 })
+    m.aplicar(null, { t: 'probarMedio', src: 'app:sonidos/bien.ogg' })
+    expect(m.vistaPublica().prueba).toEqual({ src: 'app:sonidos/bien.ogg', n: 1 })
   })
 })
 
@@ -76,7 +76,7 @@ describe('subir medios', () => {
     expect(app.motor.vistaControl(app.sistema()).sistema.medios.archivos).toContain('mi sonido.wav')
     expect((await fetch(`${base}/medios/mi%20sonido.wav`)).status).toBe(200)
     expect((await fetch(`${base}/api/medios?nombre=a.exe`, { method: 'POST', body: 'x' }).then((x) => x.json())).ok).toBe(false)
-    expect((await fetch(`${base}/sonidos/bien.wav`)).status).toBe(200)
-    expect((await fetch(`${base}/comodines/voto.svg`)).headers.get('content-type')).toContain('svg')
+    expect((await fetch(`${base}/sonidos/bien.ogg`)).status).toBe(200)
+    expect((await fetch(`${base}/comodines/voto.jpg`)).headers.get('content-type')).toContain('jpeg')
   })
 })
