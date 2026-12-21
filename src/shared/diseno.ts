@@ -158,4 +158,13 @@ export const ELEMENTOS: Record<string, Elemento[]> = {
     el('salidos', 'Los que ya han salido', cx(1760), 1050, 1760, 230, 'abajo'),
   ],
   toplibre: [el('ranking', 'Ranking', cx(700), 540, 700, 760, 'centro')],
+  impostor: [
+    el('estado', 'Ronda y quién habla', cx(900), 40, 900, 120),
+    el('jugadores', 'Jugadores', cx(1700), 1040, 1700, 150, 'abajo'),
+    el('resultado', 'Resultado de la votación', cx(1000), 470, 1000, 300, 'centro'),
+  ],
+  adivina: [
+    el('jugadores', 'Jugadores y personajes', cx(1800), 1040, 1800, 330, 'abajo'),
+    el('fin', 'Final', cx(900), 480, 900, 500, 'centro'),
+  ],
 }

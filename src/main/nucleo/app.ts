@@ -4,7 +4,7 @@ import { networkInterfaces } from 'node:os'
 import { basename, join } from 'node:path'
 import QRCode from 'qrcode'
 import type { AccionChat } from '../../shared/chat'
-import type { MensajeCliente, MensajeServidor, Rol, Sistema } from '../../shared/protocolo'
+import type { InfoActualizacion, MensajeCliente, MensajeServidor, Rol, Sistema } from '../../shared/protocolo'
 import { MODULOS } from '../../shared/juegos'
 import { CentroChat } from '../chat/centro'
 import { cofreSinCifrar, type Cofre } from '../chat/cofre'
@@ -33,8 +33,19 @@ export type OpcionesApp = {
   dirUsuario?: string
   /** Abrir una carpeta en el explorador (solo Electron). */
   abrirCarpeta?: (ruta: string) => void
+  /** Actualizaciones de la app (electron-updater). */
+  actualizador?: Actualizador
   /** Para pruebas: opciones de los conectores. */
   chat?: Partial<import('../chat/centro').OpcionesCentro>
+}
+
+/** Lo que hace el proceso de Electron para actualizar la app. */
+export type Actualizador = {
+  buscar: () => void
+  instalar: () => void
+  info: () => Omit<InfoActualizacion, 'auto'>
+  /** Se llama cuando cambia el estado (para refrescar el panel). */
+  alCambiar: (fn: () => void) => void
 }
 
 /** IPs de la red local, primero las de casa (192.168.x.x). */
@@ -112,7 +123,13 @@ export async function arrancar(o: OpcionesApp) {
       } else if (a.t === 'preguntasOlvidar') {
         banco.olvidarUsadas(a.tipo === 'yonkoncurso' || a.tipo === 'quizz' || a.tipo === 'pasapalabra' || a.tipo === 'dbf' ? a.tipo : undefined)
         motor.refrescar()
-      } else if (a.t === 'abrirCarpeta') o.abrirCarpeta?.(a.cual === 'medios' ? dirMedios : banco.carpeta)
+      } else if (a.t === 'abrirCarpeta') o.abrirCarpeta?.(a.cual === 'medios' ? dirMedios : a.cual === 'usuario' ? dirUsuario : banco.carpeta)
+      else if (a.t === 'appBuscar') o.actualizador?.buscar()
+      else if (a.t === 'appInstalar') o.actualizador?.instalar()
+      else if (a.t === 'appAuto') {
+        ajustes.cambiar({ actualizarSola: !!a.auto })
+        motor.refrescar()
+      }
       else if (a.t === 'salaEchar') red.echar(String(a.id))
       else if (a.t === 'salaNueva') void prepararQr().then(() => motor.refrescar())
       else if (a.t !== 'nuevoPin') void chat.accion(a as AccionChat).catch((e) => avisar(`Error del chat: ${(e as Error).message}`))
@@ -174,6 +191,8 @@ export async function arrancar(o: OpcionesApp) {
     preguntas: banco.info,
     medios: { carpeta: dirMedios, archivos: medios },
     abrirCarpetas: !!o.abrirCarpeta,
+    carpetas: { usuario: dirUsuario, preguntas: banco.carpeta, medios: dirMedios },
+    actualizacion: { ...(o.actualizador?.info() ?? { estado: 'no-disponible' }), auto: ajustes.valor.actualizarSola },
     avisos,
   })
 
@@ -241,6 +260,8 @@ export async function arrancar(o: OpcionesApp) {
   const puerto = await servidor.escuchar(ajustes.valor.puerto)
   await prepararQr()
   void actualizarDatos()
+  o.actualizador?.alCambiar(() => motor.refrescar())
+  if (o.actualizador && ajustes.valor.actualizarSola) setTimeout(() => o.actualizador!.buscar(), 8000)
   if (o.red !== false) void chat.iniciar()
 
   return {
