@@ -69,8 +69,8 @@ Al crear una etiqueta `vX.Y.Z` se publica además en Releases.
 
 ## Publicar una versión
 
-1. Sube `version` en `package.json` (p. ej. `0.3.0`) y fusiona en `main`.
-2. `git tag v0.3.0 && git push origin v0.3.0`. El workflow «Instalador de Windows» crea la release con el instalador y `latest.yml`, y las apps instaladas la encuentran solas.
+Sube `version` en `package.json` (p. ej. `0.3.0`) y fusiona en `main`. El workflow «Instalador de Windows» ve que
+no hay release `v0.3.0`, la crea con el instalador y `latest.yml`, y las apps instaladas la encuentran solas.
 
 ## Licencia y firma
 
