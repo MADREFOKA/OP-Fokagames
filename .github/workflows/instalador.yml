@@ -37,23 +37,25 @@ jobs:
           fi
       - run: npm run build
       - run: npm test
-      # ¿Versión nueva? En main se publica si todavía no hay release vX.Y.Z.
-      - name: Publicar o no
-        id: publicar
+      - name: Instalador
+        run: npx electron-builder --win --publish never
+      # Versión nueva en main (o etiqueta vX.Y.Z): se sube a Releases con latest.yml, que es lo que buscan las apps
+      # instaladas. Si la release ya existe pero le falta algo, se completa.
+      - name: Publicar en Releases
         shell: bash
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           v="v$(node -p "require('./package.json').version")"
-          if [[ "$GITHUB_REF" == refs/tags/* ]]; then echo "modo=always" >> "$GITHUB_OUTPUT"
-          elif [[ "$GITHUB_REF" == refs/heads/main && "$GITHUB_EVENT_NAME" == push ]] && ! gh release view "$v" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
-            echo "modo=always" >> "$GITHUB_OUTPUT"; echo "Se publica $v"
-          else echo "modo=never" >> "$GITHUB_OUTPUT"
+          if [[ "$GITHUB_REF" != refs/tags/* && ! ( "$GITHUB_REF" == refs/heads/main && "$GITHUB_EVENT_NAME" == push ) ]]; then echo "No se publica"; exit 0; fi
+          archivos=(release/*.exe release/*.exe.blockmap release/latest.yml)
+          if gh release view "$v" -R "$GITHUB_REPOSITORY" --json assets -q '.assets[].name' > assets.txt 2>/dev/null; then
+            if grep -qx latest.yml assets.txt; then echo "$v ya está publicada"; exit 0; fi
+            gh release upload "$v" "${archivos[@]}" --clobber -R "$GITHUB_REPOSITORY"
+          else
+            gh release create "$v" "${archivos[@]}" --target "$GITHUB_SHA" --title "OP-Fokagames ${v#v}" --generate-notes -R "$GITHUB_REPOSITORY"
           fi
-      - name: Instalador
-        run: npx electron-builder --win --publish ${{ steps.publicar.outputs.modo }}
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          echo "Publicada $v"
       - uses: actions/upload-artifact@v4
         with:
           name: instalador
