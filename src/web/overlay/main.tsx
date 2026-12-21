@@ -4,6 +4,8 @@ import { createRoot } from 'react-dom/client'
 import type { VistaFichas } from '../../shared/juegos/fichas'
 import type { VistaVotacionPublica } from '../../shared/juegos/votacion'
 import { OverlayVotacion } from './Votacion'
+import { OverlayPulsador } from './Pulsador'
+import type { VistaPulsadorPublica } from '../../shared/juegos/pulsador'
 import { useConexion } from '../comun/conexion'
 import { Imagen } from '../comun/Imagen'
 
@@ -61,6 +63,7 @@ function Overlay() {
     <Lienzo>
       {vista.juego === 'fichas' && vista.publica ? <Fichas v={vista.publica as VistaFichas} /> : null}
       {vista.juego === 'votacion' && vista.publica ? <OverlayVotacion v={vista.publica as VistaVotacionPublica} /> : null}
+      {vista.juego === 'pulsador' && vista.publica ? <OverlayPulsador v={vista.publica as VistaPulsadorPublica} /> : null}
     </Lienzo>
   )
 }

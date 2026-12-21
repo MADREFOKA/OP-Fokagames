@@ -8,11 +8,14 @@
  */
 import type { AccionChat, InfoChat } from './chat'
 import type { InfoDatos } from './datos'
+import type { EstadoSala } from './sala'
 
 export type Rol = 'control' | 'publica'
 
 export type MensajeCliente =
   | { t: 'hola'; rol: Rol; pin?: string; /** la vista previa del panel: no cuenta como OBS */ previa?: boolean }
+  | { t: 'hola'; rol: 'jugador'; id: string; nombre: string }
+  | { t: 'hola'; rol: 'puente' }
   | { t: 'accion'; juego: string | null; a: unknown }
 
 export type MensajeServidor =
@@ -26,6 +29,9 @@ export type AccionSistema =
   | { t: 'actualizarDatos' }
   | { t: 'reiniciarJuego'; id: string }
   | { t: 'nuevoPin' }
+  | { t: 'salaAbrir'; abierta: boolean }
+  | { t: 'salaNueva' }
+  | { t: 'salaEchar'; id: string }
   | AccionChat
 
 export type InfoJuego = { id: string; nombre: string; descripcion: string; disponible: boolean }
@@ -38,6 +44,8 @@ export type Sistema = {
   pin: string
   /** QR (SVG) con la primera URL del panel y el PIN. */
   qrPanel: string
+  /** Para los móviles de los jugadores. */
+  jugar: { url: string; urlLan: string | null; qr: string; puente: 'apagado' | 'abriendo' | 'abierto' | 'error'; error?: string }
   pantallas: { control: number; publica: number }
   datos: InfoDatos
   chat: InfoChat
@@ -54,6 +62,7 @@ export type VistaControl = {
   /** Vista de control de cada juego que tiene estado. */
   control: Record<string, unknown>
   sistema: Sistema
+  sala: EstadoSala
 }
 
 export type VistaPublica = {

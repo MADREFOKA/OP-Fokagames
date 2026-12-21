@@ -7,9 +7,10 @@ import type { MensajeCliente, MensajeServidor, Rol, Sistema } from '../../shared
 import { MODULOS } from '../../shared/juegos'
 import { CentroChat } from '../chat/centro'
 import { cofreSinCifrar, type Cofre } from '../chat/cofre'
-import { Ajustes, escribirJson, leerJson, nuevoPin } from './config'
+import { Ajustes, escribirJson, leerJson, leerPeer, nuevoPin } from './config'
 import { Almacen } from './datos'
 import { Motor, type EstadoApp } from './motor'
+import { RedSala } from './redSala'
 import { Servidor } from './servidor'
 
 export type OpcionesApp = {
@@ -48,6 +49,7 @@ export async function arrancar(o: OpcionesApp) {
   const rutaPartida = join(o.dir, 'partida.json')
   let servidor: Servidor | undefined
   let qr = { url: '', svg: '' }
+  let qrJugar = { url: '', svg: '' }
 
   const actualizarDatos = async () => {
     if (o.red === false) return
@@ -70,6 +72,8 @@ export async function arrancar(o: OpcionesApp) {
     guardado: leerJson<EstadoApp>(rutaPartida),
     sistema: (a) => {
       if (a.t === 'actualizarDatos') void actualizarDatos()
+      else if (a.t === 'salaEchar') red.echar(String(a.id))
+      else if (a.t === 'salaNueva') void prepararQr().then(() => motor.refrescar())
       else if (a.t !== 'nuevoPin') void chat.accion(a as AccionChat).catch((e) => avisar(`Error del chat: ${(e as Error).message}`))
       if (a.t === 'nuevoPin') {
         ajustes.cambiar({ pin: nuevoPin() })
@@ -91,11 +95,23 @@ export async function arrancar(o: OpcionesApp) {
     ...o.chat,
   })
 
+  const red = new RedSala(motor, () => leerPeer(ajustes.valor.peer), () => motor.refrescar())
+
+  /** Enlace para los móviles: la página pública con el código (y el servidor PeerJS si es propio). */
+  const urlJugar = () => {
+    const u = new URL(ajustes.valor.urlJugar)
+    u.searchParams.set('sala', motor.estado.sala.codigo)
+    if (ajustes.valor.peer) u.searchParams.set('p', ajustes.valor.peer)
+    return u.toString()
+  }
+
   const urlsPanel = () => ipsLocales().map((ip) => `http://${ip}:${servidor!.puerto}/panel`)
 
   async function prepararQr() {
     const url = `${urlsPanel()[0] ?? `http://127.0.0.1:${servidor!.puerto}/panel`}?pin=${ajustes.valor.pin}`
     qr = { url, svg: await QRCode.toString(url, { type: 'svg', margin: 1, errorCorrectionLevel: 'M' }) }
+    const uj = urlJugar()
+    if (uj !== qrJugar.url) qrJugar = { url: uj, svg: await QRCode.toString(uj, { type: 'svg', margin: 1, errorCorrectionLevel: 'M' }) }
   }
 
   const sistema = (): Sistema => ({
@@ -104,6 +120,13 @@ export async function arrancar(o: OpcionesApp) {
     urlOverlay: `http://127.0.0.1:${servidor!.puerto}/overlay`,
     pin: ajustes.valor.pin,
     qrPanel: qr.svg,
+    jugar: {
+      url: qrJugar.url,
+      urlLan: ipsLocales()[0] ? `http://${ipsLocales()[0]}:${servidor!.puerto}/jugar` : null,
+      qr: qrJugar.svg,
+      puente: red.puente.estado,
+      ...(red.puente.error ? { error: red.puente.error } : {}),
+    },
     pantallas: servidor!.cuenta(),
     datos: almacen.info,
     chat: chat.info(),
@@ -125,6 +148,16 @@ export async function arrancar(o: OpcionesApp) {
       motor.aplicar(typeof m.juego === 'string' ? m.juego : null, m.a)
     },
     alCambiarClientes: () => motor.refrescar(),
+    jugadorLan: {
+      hola: (id, nombre, enviar, cerrar) => red.hola(id, nombre, { via: 'lan', enviar, cerrar }),
+      mensaje: (id, m) => red.mensaje(id, m),
+      fuera: (id, enviar) => red.fuera(id, 'lan', enviar),
+    },
+    puente: {
+      conectado: (enviar) => red.puenteConectado(enviar),
+      mensaje: (m) => red.puenteMensaje(m),
+      fuera: () => red.puenteFuera(),
+    },
   })
 
   // Guardar la partida (con calma) y avisar a todas las pantallas en cada cambio. Con mucho chat, como mucho
@@ -140,6 +173,7 @@ export async function arrancar(o: OpcionesApp) {
         pendiente = false
         ultima = Date.now()
         servidor!.difundir()
+        red.difundir()
       }, ms)
     }
     clearTimeout(guardar)
@@ -158,6 +192,7 @@ export async function arrancar(o: OpcionesApp) {
     ajustes,
     servidor,
     chat,
+    red,
     cerrar() {
       clearTimeout(guardar)
       motor.parar()

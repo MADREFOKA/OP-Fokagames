@@ -7,6 +7,7 @@ import { join } from 'node:path'
 import { arrancar } from './nucleo/app'
 
 let ventana: BrowserWindow | null = null
+let puente: BrowserWindow | null = null
 let nucleo: Awaited<ReturnType<typeof arrancar>> | null = null
 
 // Una sola copia abierta: la segunda enfoca la primera.
@@ -58,7 +59,15 @@ app.whenReady().then(async () => {
     return { action: 'deny' }
   })
   void ventana.loadURL(`http://127.0.0.1:${nucleo.puerto}/panel`)
-  ventana.on('closed', () => (ventana = null))
+  ventana.on('closed', () => {
+    ventana = null
+    puente?.destroy()
+  })
+
+  // Ventana oculta que conecta los móviles a distancia (PeerJS necesita el WebRTC de Chromium).
+  puente = new BrowserWindow({ show: false, webPreferences: { backgroundThrottling: false, contextIsolation: true, sandbox: true } })
+  void puente.loadURL(`http://127.0.0.1:${nucleo.puerto}/puente`)
+  puente.webContents.on('render-process-gone', () => void puente?.loadURL(`http://127.0.0.1:${nucleo!.puerto}/puente`))
 })
 
 app.on('window-all-closed', () => app.quit())

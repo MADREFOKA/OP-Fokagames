@@ -7,8 +7,9 @@ import type { Datos } from '../../shared/datos'
 import type { Contexto, ModuloJuego } from '../../shared/juego'
 import type { AccionSistema, Sistema, VistaControl, VistaPublica } from '../../shared/protocolo'
 import { CATALOGO } from '../../shared/juegos'
+import { limpiarNombre, MAX_JUGADORES, nombreLibre, nuevoCodigo, type EstadoSala, type VistaJugador } from '../../shared/sala'
 
-export type EstadoApp = { juego: string | null; juegos: Record<string, unknown> }
+export type EstadoApp = { juego: string | null; juegos: Record<string, unknown>; sala: EstadoSala }
 
 export type OpcionesMotor = {
   modulos: ModuloJuego[]
@@ -34,11 +35,18 @@ export class Motor {
     const juegos: Record<string, unknown> = {}
     for (const [id, e] of Object.entries(g.juegos ?? {})) if (this.modulos.has(id)) juegos[id] = e
     const juego = g.juego && this.modulos.has(g.juego) ? g.juego : null
-    this.estado = { juego, juegos }
+    // La sala se recuerda (mismo código y jugadores), pero al abrir la app nadie está conectado.
+    const s = g.sala
+    const sala: EstadoSala = {
+      abierta: !!s?.abierta,
+      codigo: typeof s?.codigo === 'string' && s.codigo.length === 4 ? s.codigo : nuevoCodigo(o.azar),
+      jugadores: Array.isArray(s?.jugadores) ? s!.jugadores.slice(0, MAX_JUGADORES).map((j) => ({ ...j, conectado: false })) : [],
+    }
+    this.estado = { juego, juegos, sala }
   }
 
   private ctx(): Contexto {
-    return { datos: this.o.datos(), ahora: (this.o.ahora ?? Date.now)(), azar: this.o.azar ?? Math.random }
+    return { datos: this.o.datos(), ahora: (this.o.ahora ?? Date.now)(), azar: this.o.azar ?? Math.random, sala: this.estado.sala }
   }
 
   private estadoDe(id: string) {
@@ -131,6 +139,18 @@ export class Motor {
         this.avisar()
         return true
       }
+      case 'salaAbrir':
+        this.abrirSala(!!a.abierta)
+        return true
+      case 'salaNueva':
+        this.abrirSala(this.estado.sala.abierta, true)
+        this.o.sistema?.(a)
+        return true
+      case 'salaEchar':
+        if (!this.esJugador(String(a.id))) return false
+        this.echarJugador(String(a.id))
+        this.o.sistema?.(a) // la app cierra su conexión
+        return true
       default:
         this.o.sistema?.(a)
         return false
@@ -142,11 +162,82 @@ export class Motor {
     this.avisar()
   }
 
+  // ── Sala de móviles ───────────────────────────────────────────────────────────────────────────────────────────
+
+  private ponerSala(sala: EstadoSala) {
+    this.estado = { ...this.estado, sala }
+    this.avisar()
+  }
+
+  abrirSala(abierta: boolean, codigoNuevo = false) {
+    const s = this.estado.sala
+    this.ponerSala({ ...s, abierta, codigo: codigoNuevo ? nuevoCodigo(this.o.azar) : s.codigo, jugadores: codigoNuevo ? [] : s.jugadores })
+  }
+
+  /** Un móvil entra (o vuelve). Devuelve el motivo si no puede. */
+  entrarJugador(id: string, nombre: string): 'ok' | 'cerrada' | 'llena' {
+    const s = this.estado.sala
+    if (!s.abierta) return 'cerrada'
+    const limpio = limpiarNombre(nombre) || 'Jugador'
+    const i = s.jugadores.findIndex((j) => j.id === id)
+    if (i < 0 && s.jugadores.length >= MAX_JUGADORES) return 'llena'
+    const jugador = { id, nombre: nombreLibre(s.jugadores, limpio, id), conectado: true }
+    const jugadores = i < 0 ? [...s.jugadores, jugador] : s.jugadores.map((j, k) => (k === i ? jugador : j))
+    this.ponerSala({ ...s, jugadores })
+    return 'ok'
+  }
+
+  salirJugador(id: string) {
+    const s = this.estado.sala
+    if (!s.jugadores.some((j) => j.id === id && j.conectado)) return
+    this.ponerSala({ ...s, jugadores: s.jugadores.map((j) => (j.id === id ? { ...j, conectado: false } : j)) })
+  }
+
+  echarJugador(id: string) {
+    const s = this.estado.sala
+    this.ponerSala({ ...s, jugadores: s.jugadores.filter((j) => j.id !== id) })
+  }
+
+  esJugador = (id: string) => this.estado.sala.jugadores.some((j) => j.id === id)
+
+  /** Algo que toca un jugador en su móvil: lo recibe el juego activo. */
+  aplicarJugador(id: string, a: unknown): boolean {
+    const juego = this.estado.juego
+    const m = juego ? this.modulos.get(juego) : undefined
+    if (!juego || !m?.jugador || !this.esJugador(id)) return false
+    const antes = this.estadoDe(juego)
+    let despues: unknown
+    try {
+      despues = m.jugador.aplicar(antes, id, a, this.ctx())
+    } catch (err) {
+      console.error(`[motor] ${juego} falló con una acción de jugador:`, err)
+      return false
+    }
+    if (despues === antes) return false
+    this.estado = { ...this.estado, juegos: { ...this.estado.juegos, [juego]: despues } }
+    this.avisar()
+    return true
+  }
+
+  vistaJugador(id: string): VistaJugador | null {
+    const yo = this.estado.sala.jugadores.find((j) => j.id === id)
+    if (!yo) return null
+    const juego = this.estado.juego
+    const m = juego ? this.modulos.get(juego) : undefined
+    return {
+      codigo: this.estado.sala.codigo,
+      yo: { id: yo.id, nombre: yo.nombre },
+      juego,
+      nombreJuego: m?.nombre ?? null,
+      privada: m?.jugador ? m.jugador.vista(this.estadoDe(juego!), id, this.ctx()) : null,
+    }
+  }
+
   vistaControl(sistema: Sistema): VistaControl {
     const ctx = this.ctx()
     const control: Record<string, unknown> = {}
     for (const [id, e] of Object.entries(this.estado.juegos)) control[id] = this.modulos.get(id)!.control(e, ctx)
-    return { rol: 'control', ahora: ctx.ahora, juego: this.estado.juego, juegos: CATALOGO, control, sistema }
+    return { rol: 'control', ahora: ctx.ahora, juego: this.estado.juego, juegos: CATALOGO, control, sistema, sala: this.estado.sala }
   }
 
   vistaPublica(): VistaPublica {

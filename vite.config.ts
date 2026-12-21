@@ -18,6 +18,7 @@ export default defineConfig({
         panel: resolve(web, 'panel.html'),
         overlay: resolve(web, 'overlay.html'),
         jugar: resolve(web, 'jugar.html'),
+        puente: resolve(web, 'puente.html'),
       },
     },
   },

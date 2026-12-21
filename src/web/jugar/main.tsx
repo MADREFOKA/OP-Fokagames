@@ -1,17 +1,109 @@
 import '../comun/estilos.css'
-import { StrictMode } from 'react'
+import { StrictMode, useState } from 'react'
 import { createRoot } from 'react-dom/client'
+import { limpiarNombre } from '../../shared/sala'
+import type { VistaPulsadorJugador } from '../../shared/juegos/pulsador'
+import { guardarNombre, nombreGuardado, parametros, useJugador, type EstadoJugador } from './conexion'
 
-// Página de los jugadores (móviles). Las salas llegan en la fase 3.
-function Jugar() {
+const TEXTO: Record<EstadoJugador, string> = {
+  conectando: 'Entrando en la sala…',
+  conectado: '',
+  reconectando: 'Se ha cortado la conexión. Reconectando…',
+  'sin-sala': 'No encuentro la sala. ¿El código está bien y la app está abierta? Lo sigo intentando…',
+  cerrada: 'La sala está cerrada ahora mismo. Esperando a que la abran…',
+  llena: 'La sala está llena.',
+  echado: 'El presentador te ha sacado de la sala.',
+}
+
+function PedirNombre({ alEntrar }: { alEntrar: (n: string) => void }) {
+  const [n, setN] = useState(nombreGuardado())
+  const { codigo } = parametros()
   return (
-    <main className="grid min-h-dvh place-items-center p-6 text-center">
-      <div className="panel max-w-sm space-y-2 p-6">
-        <h1 className="font-display text-2xl font-bold texto-atardecer">OP-Fokagames</h1>
-        <p className="text-niebla">Aquí entrarán los jugadores desde el móvil. Todavía no hay ninguna sala abierta.</p>
-      </div>
+    <main className="grid min-h-dvh place-items-center p-5">
+      <form
+        className="panel w-full max-w-sm space-y-4 p-6"
+        onSubmit={(e) => {
+          e.preventDefault()
+          const l = limpiarNombre(n)
+          if (!l) return
+          guardarNombre(l)
+          alEntrar(l)
+        }}
+      >
+        <h1 className="font-display text-3xl font-extrabold texto-atardecer">OP-Fokagames</h1>
+        {codigo && (
+          <p className="text-niebla">
+            Sala <strong className="font-display tracking-[0.2em] text-berry">{codigo}</strong>
+          </p>
+        )}
+        <label className="block space-y-1">
+          <span className="etiqueta">Tu nombre</span>
+          <input className="campo text-lg" maxLength={20} autoComplete="nickname" value={n} onChange={(e) => setN(e.target.value)} autoFocus />
+        </label>
+        <button className="boton boton-principal w-full text-lg" disabled={!limpiarNombre(n)}>
+          Entrar
+        </button>
+      </form>
     </main>
   )
+}
+
+function Pulsador({ v, jugar }: { v: VistaPulsadorJugador; jugar: (a: unknown) => void }) {
+  const texto = v.bloqueado ? 'Has fallado esta' : v.puesto ? (v.puesto === 1 ? '¡Primero!' : `${v.puesto}º`) : v.abierto ? '¡PULSA!' : 'Espera…'
+  const activo = v.abierto && !v.puesto && !v.bloqueado
+  return (
+    <button
+      onPointerDown={() => activo && jugar({ t: 'pulsar' })}
+      disabled={!activo}
+      className={`grid aspect-square w-full max-w-sm place-items-center rounded-full font-display text-5xl font-extrabold shadow-2xl transition-transform active:scale-95 ${
+        activo ? 'boton-principal' : v.puesto === 1 ? 'bg-berry text-mar' : 'bg-white/10 text-niebla'
+      }`}
+    >
+      {texto}
+    </button>
+  )
+}
+
+function Sala({ nombre, cambiarNombre }: { nombre: string; cambiarNombre: () => void }) {
+  const { vista, estado, jugar } = useJugador(nombre)
+  return (
+    <main className="flex min-h-dvh flex-col p-5">
+      <header className="flex items-center gap-3 text-sm text-niebla">
+        <span>
+          {vista ? (
+            <>
+              Sala <strong className="font-display tracking-[0.15em] text-berry">{vista.codigo}</strong> · {vista.yo.nombre}
+            </>
+          ) : (
+            nombre
+          )}
+        </span>
+        <button className="ml-auto underline" onClick={cambiarNombre}>
+          Cambiar nombre
+        </button>
+      </header>
+      <section className="grid flex-1 place-items-center py-6 text-center">
+        {estado !== 'conectado' || !vista ? (
+          <p className="max-w-xs text-lg text-niebla" role="status">
+            {TEXTO[estado]}
+          </p>
+        ) : vista.juego === 'pulsador' && vista.privada ? (
+          <Pulsador v={vista.privada as VistaPulsadorJugador} jugar={jugar} />
+        ) : (
+          <div className="space-y-2">
+            <p className="font-display text-2xl font-bold">Estás dentro</p>
+            <p className="text-niebla">{vista.nombreJuego ? `Ahora: ${vista.nombreJuego}. Este juego se sigue en el directo.` : 'Esperando a que empiece un juego…'}</p>
+          </div>
+        )}
+      </section>
+    </main>
+  )
+}
+
+function Jugar() {
+  const [nombre, setNombre] = useState<string | null>(() => (new URLSearchParams(location.search).has('nombre') ? null : nombreGuardado() || null))
+  if (!nombre) return <PedirNombre alEntrar={setNombre} />
+  return <Sala key={nombre} nombre={nombre} cambiarNombre={() => setNombre(null)} />
 }
 
 createRoot(document.getElementById('raiz')!).render(

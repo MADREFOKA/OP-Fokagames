@@ -10,6 +10,7 @@ import { createServer, type IncomingMessage, type Server } from 'node:http'
 import { extname, join, normalize, sep } from 'node:path'
 import { WebSocketServer, type WebSocket } from 'ws'
 import type { MensajeCliente, MensajeServidor, Rol } from '../../shared/protocolo'
+import type { AlPuente, DelPuente, MensajeAJugador, MensajeJugador } from '../../shared/sala'
 
 const TIPOS: Record<string, string> = {
   '.html': 'text/html; charset=utf-8',
@@ -25,7 +26,7 @@ const TIPOS: Record<string, string> = {
   '.ico': 'image/x-icon',
 }
 
-const PAGINAS: Record<string, string> = { '/panel': 'panel.html', '/overlay': 'overlay.html', '/jugar': 'jugar.html' }
+const PAGINAS: Record<string, string> = { '/panel': 'panel.html', '/overlay': 'overlay.html', '/jugar': 'jugar.html', '/puente': 'puente.html' }
 
 export const esLocal = (req: IncomingMessage) => {
   const ip = req.socket.remoteAddress ?? ''
@@ -45,6 +46,28 @@ export type OpcionesServidor = {
   vistaPara: (rol: Rol) => MensajeServidor
   /** Para pruebas: decidir qué conexiones cuentan como de este PC. */
   esLocal?: (req: IncomingMessage) => boolean
+  /** Móviles en la red local (sin PeerJS). */
+  jugadorLan?: {
+    hola: (id: string, nombre: string, enviar: (m: MensajeAJugador) => void, cerrar: () => void) => void
+    mensaje: (id: string, m: MensajeJugador) => void
+    fuera: (id: string, enviar: (m: MensajeAJugador) => void) => void
+  }
+  /** La ventana oculta que hace de anfitriona PeerJS (solo desde este PC). */
+  puente?: { conectado: (enviar: (m: AlPuente) => void) => void; mensaje: (m: DelPuente) => void; fuera: () => void }
+}
+
+/** Como mucho `n` mensajes cada `ms` por conexión (los de más se ignoran). */
+function limitador(n: number, ms: number) {
+  let desde = Date.now()
+  let cuenta = 0
+  return () => {
+    const ahora = Date.now()
+    if (ahora - desde > ms) {
+      desde = ahora
+      cuenta = 0
+    }
+    return ++cuenta <= n
+  }
 }
 
 export class Servidor {
@@ -93,8 +116,10 @@ export class Servidor {
   private conectar(ws: WebSocket, req: IncomingMessage) {
     const local = (this.o.esLocal ?? esLocal)(req)
     let cliente: Cliente | null = null
+    /** Jugadores y puente: a partir del «hola» los atiende su propio manejador. */
+    let especial = false
     // Sin «hola» en 10 s, fuera.
-    const espera = setTimeout(() => cliente || ws.close(), 10_000)
+    const espera = setTimeout(() => cliente || especial || ws.close(), 10_000)
     const enviar = (m: MensajeServidor) => ws.readyState === ws.OPEN && ws.send(JSON.stringify(m))
 
     ws.on('message', (raw) => {
@@ -104,7 +129,18 @@ export class Servidor {
       } catch {
         return
       }
-      if (!cliente) {
+      if (!cliente && !especial) {
+        if (m?.t === 'hola' && m.rol === 'jugador' && this.o.jugadorLan) {
+          especial = true
+          clearTimeout(espera)
+          return this.atenderJugador(ws, m)
+        }
+        if (m?.t === 'hola' && m.rol === 'puente' && this.o.puente) {
+          if (!local) return void ws.close()
+          especial = true
+          clearTimeout(espera)
+          return this.atenderPuente(ws)
+        }
         if (m?.t !== 'hola' || (m.rol !== 'control' && m.rol !== 'publica')) return void enviar({ t: 'rechazado', motivo: 'rol' })
         if (m.rol === 'control' && !local) {
           const ip = req.socket.remoteAddress ?? ''
@@ -130,13 +166,47 @@ export class Servidor {
         return
       }
       // Solo el panel (control) manda acciones.
-      if (m?.t === 'accion' && cliente.rol === 'control') this.o.alMensaje(cliente, m)
+      if (cliente && m?.t === 'accion' && cliente.rol === 'control') this.o.alMensaje(cliente, m)
     })
     ws.on('close', () => {
       clearTimeout(espera)
       if (cliente && this.clientes.delete(cliente)) this.o.alCambiarClientes()
     })
     ws.on('error', () => ws.close())
+  }
+
+  private atenderJugador(ws: WebSocket, hola: { id: unknown; nombre: unknown }) {
+    const j = this.o.jugadorLan!
+    const id = typeof hola.id === 'string' ? hola.id.slice(0, 40) : ''
+    if (!/^[\w-]{8,40}$/.test(id)) return void ws.close()
+    const enviar = (m: MensajeAJugador) => ws.readyState === ws.OPEN && ws.send(JSON.stringify(m))
+    const permitido = limitador(40, 5000)
+    ws.removeAllListeners('message')
+    ws.on('message', (raw) => {
+      if (!permitido()) return
+      try {
+        const m = JSON.parse(String(raw)) as MensajeJugador
+        if (m?.t === 'jugar') j.mensaje(id, m)
+      } catch {
+        /* basura: se ignora */
+      }
+    })
+    ws.on('close', () => j.fuera(id, enviar))
+    j.hola(id, String(hola.nombre ?? ''), enviar, () => ws.close())
+  }
+
+  private atenderPuente(ws: WebSocket) {
+    const p = this.o.puente!
+    ws.removeAllListeners('message')
+    ws.on('message', (raw) => {
+      try {
+        p.mensaje(JSON.parse(String(raw)) as DelPuente)
+      } catch {
+        /* nada */
+      }
+    })
+    ws.on('close', () => p.fuera())
+    p.conectado((m) => ws.readyState === ws.OPEN && ws.send(JSON.stringify(m)))
   }
 
   /** Manda a cada pantalla su vista. Se calcula una vez por rol. */
