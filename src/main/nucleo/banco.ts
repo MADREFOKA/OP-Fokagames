@@ -22,6 +22,9 @@ export function nombreSeguro(n: string) {
   return `${limpio || 'preguntas'}.csv`
 }
 
+/** «Preguntas pasapalabra - BARBE.csv» → «BARBE». */
+export const nombreRosco = (archivo: string) => archivo.replace(/\.csv$/i, '').replace(/^preguntas\s*(de\s*)?pasapalabra\s*[-–_]?\s*/i, '').trim() || archivo
+
 export class BancoPreguntas {
   banco: Banco = BANCO_VACIO
   private archivos: ArchivoBanco[] = []
@@ -51,7 +54,7 @@ export class BancoPreguntas {
       // La misma pregunta en dos archivos cuenta una vez.
       if (l.tipo === 'yonkoncurso') for (const p of l.preguntas) !ids.yonkoncurso.has(p.id) && (ids.yonkoncurso.add(p.id), banco.yonkoncurso.push(p))
       else if (l.tipo === 'quizz') for (const p of l.preguntas) !ids.quizz.has(p.id) && (ids.quizz.add(p.id), banco.quizz.push(p))
-      else if (l.tipo === 'pasapalabra') banco.roscos.push({ nombre: nombre.replace(/\.csv$/i, ''), preguntas: l.preguntas })
+      else if (l.tipo === 'pasapalabra') banco.roscos.push({ nombre: nombreRosco(nombre), preguntas: l.preguntas })
     }
     this.banco = banco
     this.archivos = archivos

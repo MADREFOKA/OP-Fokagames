@@ -135,7 +135,8 @@ export function leerBanco(texto: string): Leido {
       const pregunta = (f[col('pregunta')] ?? '').trim()
       const respuesta = (f[col('respuesta')] ?? '').trim()
       if (!/^[A-ZÑ]$/.test(letra) || !pregunta || !respuesta) return void fallo(i, 'faltan letra, pregunta o respuesta')
-      preguntas.push({ id: idPregunta('pasapalabra', letra, pregunta), letra, pregunta, respuesta, contiene: /^contiene/i.test(pregunta) })
+      // La Ñ se normaliza a N: se marca aparte para que no choque con la N.
+      preguntas.push({ id: idPregunta('pasapalabra', letra === 'Ñ' ? 'enye' : letra, pregunta), letra, pregunta, respuesta, contiene: /^contiene/i.test(pregunta) })
     })
     return { tipo: 'pasapalabra', preguntas, errores }
   }

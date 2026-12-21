@@ -2,12 +2,13 @@ import type { ModuloJuego } from '../juego'
 import type { InfoJuego } from '../protocolo'
 import { fichas } from './fichas'
 import { pulsador } from './pulsador'
+import { pasapalabra } from './pasapalabra'
 import { quizz } from './quizz'
 import { yonkoncurso } from './yonkoncurso'
 import { votacion } from './votacion'
 
 /** Juegos ya hechos. */
-export const MODULOS: ModuloJuego[] = [fichas, votacion, pulsador, yonkoncurso, quizz]
+export const MODULOS: ModuloJuego[] = [fichas, votacion, pulsador, yonkoncurso, quizz, pasapalabra]
 
 /** Los que llegan en las siguientes fases (se ven en el panel como «próximamente»). */
 const PROXIMOS: Omit<InfoJuego, 'disponible'>[] = [

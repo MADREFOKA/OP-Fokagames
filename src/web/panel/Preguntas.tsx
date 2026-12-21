@@ -35,13 +35,14 @@ function Dificultades({ total, libres }: { total: number[]; libres: number[] }) 
 }
 
 /** Banco de preguntas: subir CSV, cuántas quedan por nivel, archivos con errores, olvidar usadas. */
-export function Preguntas({ v, enviar, solo }: { v: VistaControl; enviar: Enviar; solo?: 'yonkoncurso' | 'quizz' }) {
+export function Preguntas({ v, enviar, solo }: { v: VistaControl; enviar: Enviar; solo?: TipoBanco }) {
   const b = v.sistema.preguntas
   const [mensajes, setMensajes] = useState<string[]>([])
   const [subiendo, setSubiendo] = useState(false)
   const [abierto, setAbierto] = useState(!solo)
-  const tipos = (solo ? [solo] : (['yonkoncurso', 'quizz'] as const)) as ('yonkoncurso' | 'quizz')[]
-  const vacio = tipos.every((t) => b[t].total.every((n) => n === 0))
+  const tipos = (solo === 'pasapalabra' ? [] : solo ? [solo] : ['yonkoncurso', 'quizz']) as ('yonkoncurso' | 'quizz')[]
+  const verRoscos = !solo || solo === 'pasapalabra'
+  const vacio = tipos.every((t) => b[t].total.every((n) => n === 0)) && (solo !== 'pasapalabra' || b.pasapalabra.length === 0)
 
   return (
     <section className="panel space-y-3 p-5">
@@ -95,8 +96,8 @@ export function Preguntas({ v, enviar, solo }: { v: VistaControl; enviar: Enviar
 
       {vacio && (
         <p className="text-niebla">
-          Aún no hay preguntas. Sube tus CSV (los mismos del Fokagames antiguo: <em>pregunta, respuesta_a…d, correcta, dificultad</em> para el
-          Yonkoncurso; <em>pregunta, respuesta, dificultad</em> para el Quizz). Se guardan en tu carpeta {b.carpeta}, no se suben a ningún sitio.
+          {solo === 'pasapalabra' ? 'Aún no hay roscos. Sube los CSV de Pasapalabra (Letra, Pregunta, Respuesta): cada archivo es un rosco, con su nombre.' : <>Aún no hay preguntas. Sube tus CSV (los mismos del Fokagames antiguo: <em>pregunta, respuesta_a…d, correcta, dificultad</em> para el
+          Yonkoncurso; <em>pregunta, respuesta, dificultad</em> para el Quizz). Se guardan en tu carpeta {b.carpeta}, no se suben a ningún sitio.</>}
         </p>
       )}
 
@@ -116,8 +117,15 @@ export function Preguntas({ v, enviar, solo }: { v: VistaControl; enviar: Enviar
               <Dificultades {...b[t]} />
             </div>
           ))}
-          {!solo && b.pasapalabra.length > 0 && (
-            <p className="text-sm text-niebla">Roscos de Pasapalabra guardados: {b.pasapalabra.map((r) => `${r.nombre} (${r.preguntas})`).join(', ')}</p>
+          {verRoscos && b.pasapalabra.length > 0 && (
+            <div className="flex flex-wrap items-center gap-3 text-sm">
+              <span className="text-niebla">Roscos de Pasapalabra: {b.pasapalabra.map((r) => `${r.nombre} (${r.preguntas})`).join(', ')}</span>
+              {solo === 'pasapalabra' && (
+                <button className="ml-auto text-niebla underline" onClick={() => confirm('¿Volver a dar por nuevas todas las preguntas de Pasapalabra?') && enviar(null, { t: 'preguntasOlvidar', tipo: 'pasapalabra' })}>
+                  Empezar de cero
+                </button>
+              )}
+            </div>
           )}
           <details className="text-sm">
             <summary className="cursor-pointer text-niebla">Archivos ({b.archivos.length})</summary>
