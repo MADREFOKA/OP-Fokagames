@@ -1,7 +1,7 @@
 /** Arranca el núcleo: configuración, datos, motor y servidor. Lo usan Electron y el modo sin ventana. */
-import { mkdirSync, readdirSync } from 'node:fs'
+import { mkdirSync, readdirSync, writeFileSync } from 'node:fs'
 import { networkInterfaces } from 'node:os'
-import { join } from 'node:path'
+import { basename, join } from 'node:path'
 import QRCode from 'qrcode'
 import type { AccionChat } from '../../shared/chat'
 import type { MensajeCliente, MensajeServidor, Rol, Sistema } from '../../shared/protocolo'
@@ -44,6 +44,12 @@ export function ipsLocales(): string[] {
     for (const i of lista ?? []) if (i.family === 'IPv4' && !i.internal) ips.push(i.address)
   const peso = (ip: string) => (ip.startsWith('192.168.') ? 0 : ip.startsWith('10.') ? 1 : 2)
   return ips.sort((a, b) => peso(a) - peso(b))
+}
+
+/** Nombre seguro para un medio subido (sin rutas) y solo de tipos que OBS sabe enseñar o tocar. */
+export function nombreMedio(n: string) {
+  const base = basename(n.replace(/\\/g, '/')).normalize('NFC').replace(/[^\p{L}\p{N} ._-]+/gu, '').trim().slice(0, 80)
+  return /\.(png|jpe?g|gif|webp|avif|svg|webm|mp4|wav|mp3|ogg|m4a)$/i.test(base) && !base.startsWith('.') ? base : null
 }
 
 export async function arrancar(o: OpcionesApp) {
@@ -187,6 +193,14 @@ export async function arrancar(o: OpcionesApp) {
     },
     alCambiarClientes: () => motor.refrescar(),
     dirMedios,
+    subirMedio: (nombre, datos) => {
+      const n = nombreMedio(nombre)
+      if (!n) return { ok: false, error: 'Solo imágenes, gif, vídeos webm/mp4 o sonidos wav/mp3/ogg.' }
+      writeFileSync(join(dirMedios, n), datos)
+      medios = listarMedios()
+      motor.refrescar()
+      return { ok: true, nombre: n }
+    },
     subirPreguntas: (nombre, texto) => {
       const r = banco.importar(nombre, texto)
       motor.refrescar()
@@ -238,6 +252,7 @@ export async function arrancar(o: OpcionesApp) {
     chat,
     red,
     banco,
+    sistema,
     cerrar() {
       clearTimeout(guardar)
       motor.parar()

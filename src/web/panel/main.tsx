@@ -13,6 +13,7 @@ import { PanelQuizz } from './Quizz'
 import { PanelYonkoncurso } from './Yonkoncurso'
 import { PanelVotacion } from './Votacion'
 import { VistaPrevia } from './VistaPrevia'
+import { PanelDiseno } from './Diseno'
 
 export type Enviar = (juego: string | null, a: unknown) => void
 
@@ -102,10 +103,12 @@ function puntoChat(c: VistaControl['sistema']['chat']) {
 }
 
 function Contenido({ v, estado, enviar }: { v: VistaControl; estado: EstadoConexion; enviar: Enviar }) {
-  const [verChat, setVerChat] = useState(false)
+  const [pagina, setPagina] = useState<'juego' | 'chat' | 'diseno'>('juego')
+  const verChat = pagina === 'chat'
+  const setVerChat = (x: boolean) => setPagina(x ? 'chat' : 'juego')
   const activo = v.juegos.find((j) => j.id === v.juego)
   const elegir = (id: string | null) => {
-    setVerChat(false)
+    setPagina('juego')
     enviar(null, { t: 'elegirJuego', id })
   }
   return (
@@ -114,7 +117,7 @@ function Contenido({ v, estado, enviar }: { v: VistaControl; estado: EstadoConex
         <button className="font-display text-xl font-extrabold" onClick={() => elegir(null)}>
           <span className="texto-atardecer">OP-Fokagames</span>
         </button>
-        {(verChat || activo) && <span className="font-display text-lg font-semibold">{verChat ? 'Chat' : activo!.nombre}</span>}
+        {(pagina !== 'juego' || activo) && <span className="font-display text-lg font-semibold">{pagina === 'chat' ? 'Chat' : pagina === 'diseno' ? 'Diseño de OBS' : activo!.nombre}</span>}
         <div className="ml-auto flex items-center gap-5">
           <button className="flex items-center gap-2 text-sm text-niebla hover:text-papel" onClick={() => setVerChat(true)}>
             <span className={`size-2.5 rounded-full ${puntoChat(v.sistema.chat)}`} aria-hidden />
@@ -130,16 +133,19 @@ function Contenido({ v, estado, enviar }: { v: VistaControl; estado: EstadoConex
         </div>
       </header>
 
-      <div className="grid min-h-0 content-start gap-4 p-4 lg:grid-cols-[13rem_1fr_24rem]">
+      <div className={`grid min-h-0 content-start gap-4 p-4 ${pagina === 'diseno' ? 'lg:grid-cols-[13rem_1fr]' : 'lg:grid-cols-[13rem_1fr_24rem]'}`}>
         <nav aria-label="Juegos" className="flex gap-2 overflow-x-auto lg:flex-col">
-          <BotonNav activo={!verChat && v.juego === null} onClick={() => elegir(null)}>
+          <BotonNav activo={pagina === 'juego' && v.juego === null} onClick={() => elegir(null)}>
             Inicio
           </BotonNav>
           <BotonNav activo={verChat} onClick={() => setVerChat(true)}>
             Chat
           </BotonNav>
+          <BotonNav activo={pagina === 'diseno'} onClick={() => setPagina('diseno')}>
+            Diseño de OBS
+          </BotonNav>
           {v.juegos.map((j) => (
-            <BotonNav key={j.id} activo={!verChat && v.juego === j.id} disabled={!j.disponible} onClick={() => elegir(j.id)}>
+            <BotonNav key={j.id} activo={pagina === 'juego' && v.juego === j.id} disabled={!j.disponible} onClick={() => elegir(j.id)}>
               {j.nombre}
               {!j.disponible && <span className="ml-auto text-xs text-niebla">pronto</span>}
             </BotonNav>
@@ -147,7 +153,9 @@ function Contenido({ v, estado, enviar }: { v: VistaControl; estado: EstadoConex
         </nav>
 
         <main className="min-w-0">
-          {verChat ? (
+          {pagina === 'diseno' ? (
+            <PanelDiseno v={v} enviar={enviar} />
+          ) : verChat ? (
             <PanelChat v={v} enviar={enviar} />
           ) : (
             <>
@@ -163,9 +171,11 @@ function Contenido({ v, estado, enviar }: { v: VistaControl; estado: EstadoConex
           )}
         </main>
 
-        <aside className="hidden lg:block">
-          <VistaPrevia />
-        </aside>
+        {pagina !== 'diseno' && (
+          <aside className="hidden lg:block">
+            <VistaPrevia />
+          </aside>
+        )}
       </div>
       <Avisos avisos={v.sistema.avisos} />
     </div>

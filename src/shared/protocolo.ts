@@ -9,6 +9,7 @@
 import type { AccionChat, InfoChat } from './chat'
 import type { InfoDatos } from './datos'
 import type { InfoBanco, TipoBanco } from './preguntas'
+import type { Caja, Diseno, Elemento, Tema } from './diseno'
 import type { EstadoSala } from './sala'
 
 export type Rol = 'control' | 'publica'
@@ -32,6 +33,10 @@ export type AccionSistema =
   | { t: 'nuevoPin' }
   | { t: 'salaAbrir'; abierta: boolean }
   | { t: 'salaNueva' }
+  | { t: 'disenoTema'; tema: Partial<Tema>; base?: boolean }
+  | { t: 'disenoCaja'; juego: string; id: string; caja: Partial<Caja> }
+  | { t: 'disenoReiniciar'; juego?: string; id?: string }
+  | { t: 'probarMedio'; src: string }
   | { t: 'salaEchar'; id: string }
   | { t: 'preguntasRecargar' }
   | { t: 'preguntasOlvidar'; tipo?: TipoBanco }
@@ -72,6 +77,7 @@ export type VistaControl = {
   control: Record<string, unknown>
   sistema: Sistema
   sala: EstadoSala
+  diseno: Diseno
 }
 
 export type VistaPublica = {
@@ -80,4 +86,6 @@ export type VistaPublica = {
   juego: string | null
   /** Vista pública del juego activo. */
   publica: unknown
+  diseno: { tema: Tema; cajas: Record<string, Elemento> }
+  prueba: { src: string; n: number } | null
 }

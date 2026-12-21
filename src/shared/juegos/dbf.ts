@@ -30,6 +30,8 @@ export type Equipo = {
 }
 export type ArcoDbf = { id: number; nombre: string; imagen: string | null; x2: boolean }
 export type SagaDbf = { id: number; nombre: string; arcos: ArcoDbf[] }
+/** Una ronda tal como la prepara el presentador: nombre y arcos (de una saga, de varias juntas o sin algunos). */
+export type RondaPreparada = { nombre: string; arcos: number[] }
 
 export type Turno = {
   equipo: 0 | 1
@@ -56,6 +58,7 @@ export type EstadoDbf = {
   elige: 0 | 1
   primero: 0 | 1
   elecciones: { equipo: 0 | 1; arcoId: number }[]
+  propuesta: number | null
   arcosUsados: number[]
   turnos: Turno[]
   turnoIdx: number
@@ -67,9 +70,13 @@ export type EstadoDbf = {
 }
 
 export type AccionDbf =
-  | { t: 'empezar'; equipos: { nombre: string; jugadores: string[] }[]; sagas: number[]; x2Azar: boolean; comodines?: ComodinDbf[] }
+  | { t: 'empezar'; equipos: { nombre: string; jugadores: string[] }[]; rondas: RondaPreparada[]; x2Azar: boolean; comodines?: ComodinDbf[] }
   | { t: 'marcarX2'; arcoId: number }
-  | { t: 'elegirArco'; arcoId: number }
+  /** Señala un arco; hasta confirmar se puede cambiar. */
+  | { t: 'proponerArco'; arcoId: number | null }
+  | { t: 'confirmarArco' }
+  /** Vuelve atrás la última elección confirmada (si aún no ha empezado a responder). */
+  | { t: 'deshacerEleccion' }
   | { t: 'elegirPregunta'; id: string | null }
   | { t: 'otraPregunta' }
   | { t: 'responde'; nombre: string | null }
@@ -92,7 +99,7 @@ const equipoVacio = (nombre: string, jugadores: string[] = []): Equipo => ({
 
 const inicial = (): EstadoDbf => ({
   fase: 'preparar', equipos: [equipoVacio('Equipo 1'), equipoVacio('Equipo 2')], sagas: [], sagaIdx: 0, desempate: false, elige: 0, primero: 0,
-  elecciones: [], arcosUsados: [], turnos: [], turnoIdx: 0, salidas: [], comodines: [...COMODINES_DBF], x2Azar: true, historial: [], evento: null,
+  elecciones: [], propuesta: null, arcosUsados: [], turnos: [], turnoIdx: 0, salidas: [], comodines: [...COMODINES_DBF], x2Azar: true, historial: [], evento: null,
 })
 
 const otro = (i: 0 | 1): 0 | 1 => (i === 0 ? 1 : 0)
@@ -120,7 +127,7 @@ function arcosLibres(e: EstadoDbf, saga: SagaDbf) {
 /** Pone un arco x2 al azar en la saga (si está activado) entre los que se pueden elegir. */
 function prepararSaga(e: EstadoDbf, idx: number, ctx: Contexto): EstadoDbf {
   const saga = e.sagas[idx]
-  const base: EstadoDbf = { ...e, sagaIdx: idx, elecciones: [], turnos: [], turnoIdx: 0, fase: 'elegir' }
+  const base: EstadoDbf = { ...e, sagaIdx: idx, elecciones: [], propuesta: null, turnos: [], turnoIdx: 0, fase: 'elegir' }
   if (!e.x2Azar) return base
   const libres = arcosLibres(base, saga)
   const yaHay = saga.arcos.some((a) => a.x2 && libres.some((l) => l.id === a.id))
@@ -191,15 +198,21 @@ export const dbf = definirJuego<EstadoDbf, AccionDbf>({
           const jugadores = [...new Set((Array.isArray(x.jugadores) ? x.jugadores : []).map((n) => limpiar(n)).filter(Boolean))].slice(0, MAX_JUGADORES_DBF)
           return equipoVacio(limpiar(x.nombre) || `Equipo ${i + 1}`, jugadores)
         }) as [Equipo, Equipo]
-        const ids = new Set((Array.isArray(a.sagas) ? a.sagas : []).map(Number))
-        const sagas: SagaDbf[] = ctx.datos.sagas
-          .filter((s) => ids.has(s.id))
-          .sort((x, y) => x.orden - y.orden)
-          .map((s) => ({
-            id: s.id,
-            nombre: s.nombre,
-            arcos: ctx.datos.arcos.filter((r) => r.sagaId === s.id).sort((x, y) => x.orden - y.orden).map((r) => ({ id: r.id, nombre: r.nombre, imagen: r.imagen, x2: false })),
-          }))
+        // Cada ronda con sus arcos (un arco no puede estar en dos rondas).
+        const usados = new Set<number>()
+        const sagas: SagaDbf[] = (Array.isArray(a.rondas) ? a.rondas : [])
+          .slice(0, 40)
+          .map((r, i) => {
+            const arcos: ArcoDbf[] = []
+            for (const id of Array.isArray(r?.arcos) ? r.arcos : []) {
+              const x = ctx.datos.arcos.find((y) => y.id === Number(id))
+              if (x && !usados.has(x.id)) {
+                usados.add(x.id)
+                arcos.push({ id: x.id, nombre: x.nombre, imagen: x.imagen, x2: false })
+              }
+            }
+            return { id: i + 1, nombre: limpiar(r?.nombre, 60) || `Ronda ${i + 1}`, arcos }
+          })
           .filter((s) => s.arcos.length > 0)
         if (!sagas.length) return e
         const comodines = Array.isArray(a.comodines) ? COMODINES_DBF.filter((c) => a.comodines!.includes(c)) : [...COMODINES_DBF]
@@ -213,16 +226,29 @@ export const dbf = definirJuego<EstadoDbf, AccionDbf>({
         const sagas = e.sagas.map((s, k) => (k === e.sagaIdx ? { ...s, arcos: s.arcos.map((x) => (x.id === a.arcoId ? { ...x, x2: !x.x2 } : x)) } : s))
         return { ...e, sagas }
       }
-      case 'elegirArco': {
+      case 'proponerArco': {
         if (e.fase !== 'elegir') return e
+        if (a.arcoId === null) return e.propuesta === null ? e : { ...e, propuesta: null }
         const saga = e.sagas[e.sagaIdx]
         const arco = arcosLibres(e, saga).find((x) => x.id === Number(a.arcoId))
-        if (!arco) return e
+        if (!arco || e.propuesta === arco.id) return e
+        return { ...e, propuesta: arco.id }
+      }
+      case 'confirmarArco': {
+        if (e.fase !== 'elegir' || e.propuesta === null) return e
+        const saga = e.sagas[e.sagaIdx]
+        const arco = arcosLibres(e, saga).find((x) => x.id === e.propuesta)
+        if (!arco) return { ...e, propuesta: null }
         const elecciones = [...e.elecciones, { equipo: e.elige, arcoId: arco.id }]
         const sig: EstadoDbf = {
-          ...e, elecciones, elige: otro(e.elige), historial: anotar(e, `${e.equipos[e.elige].nombre} elige ${arco.nombre}${arco.x2 ? ' (x2)' : ''}`),
+          ...e, elecciones, propuesta: null, elige: otro(e.elige), historial: anotar(e, `${e.equipos[e.elige].nombre} elige ${arco.nombre}${arco.x2 ? ' (x2)' : ''}`),
         }
         return elecciones.length >= 2 ? empezarRespuestas(sig, ctx) : sig
+      }
+      case 'deshacerEleccion': {
+        if (e.fase !== 'elegir' || !e.elecciones.length) return e
+        const ultima = e.elecciones[e.elecciones.length - 1]
+        return { ...e, elecciones: e.elecciones.slice(0, -1), elige: ultima.equipo, propuesta: ultima.arcoId, historial: anotar(e, `${e.equipos[ultima.equipo].nombre} cambia de arco`) }
       }
       case 'elegirPregunta': {
         const t = e.turnos[e.turnoIdx]
@@ -396,7 +422,14 @@ export const dbf = definirJuego<EstadoDbf, AccionDbf>({
       sagasDatos: ctx.datos.sagas
         .slice()
         .sort((x, y) => x.orden - y.orden)
-        .map((s) => ({ id: s.id, nombre: s.nombre, arcos: ctx.datos.arcos.filter((r) => r.sagaId === s.id).length })),
+        .map((s) => ({
+          id: s.id,
+          nombre: s.nombre,
+          arcos: ctx.datos.arcos
+            .filter((r) => r.sagaId === s.id)
+            .sort((x, y) => x.orden - y.orden)
+            .map((r) => ({ id: r.id, nombre: r.nombre })),
+        })),
       ganador: ganador(e),
     }
   },
@@ -420,7 +453,12 @@ export const dbf = definirJuego<EstadoDbf, AccionDbf>({
       elige: e.fase === 'elegir' ? e.elige : null,
       arcos:
         e.fase === 'elegir' && saga
-          ? saga.arcos.map((x) => ({ ...x, de: e.elecciones.find((c) => c.arcoId === x.id)?.equipo ?? null, libre: arcosLibres(e, saga).some((l) => l.id === x.id) }))
+          ? saga.arcos.map(({ x2: _x2, ...x }) => ({
+              ...x,
+              de: e.elecciones.find((c) => c.arcoId === x.id)?.equipo ?? null,
+              libre: arcosLibres(e, saga).some((l) => l.id === x.id),
+              propuesta: e.propuesta === x.id,
+            }))
           : null,
       turno:
         e.fase === 'responder' && t && arcoT
@@ -428,7 +466,8 @@ export const dbf = definirJuego<EstadoDbf, AccionDbf>({
               equipo: t.equipo,
               arco: arcoT.nombre,
               imagen: arcoT.imagen,
-              x2: t.x2,
+              // El x2 solo lo ve el presentador; en OBS se nota al sumar los puntos.
+              puntos: t.resultado === 'acierto' || t.robo?.resultado ? puntosArco(t.x2) : null,
               responde: t.responde,
               companero: t.companero,
               pregunta: t.mostrada ? (t.p?.pregunta ?? null) : null,
@@ -442,7 +481,7 @@ export const dbf = definirJuego<EstadoDbf, AccionDbf>({
               robo: t.robo,
             }
           : null,
-      resumen: e.fase === 'saga-fin' && saga ? e.turnos.map((x) => ({ equipo: x.equipo, arco: arcoDe(e, x.arcoId)?.nombre ?? '', x2: x.x2, resultado: x.resultado, robo: x.robo })) : null,
+      resumen: e.fase === 'saga-fin' && saga ? e.turnos.map((x) => ({ equipo: x.equipo, arco: arcoDe(e, x.arcoId)?.nombre ?? '', puntos: puntosArco(x.x2), resultado: x.resultado, robo: x.robo })) : null,
       ganador: e.fase === 'fin' ? ganador(e) : null,
       evento: e.evento ? { ...e.evento, color: COLORES_DBF[e.evento.equipo] ?? '#fff' } : null,
     }
@@ -455,7 +494,7 @@ export type VistaDbfControl = EstadoDbf & {
   libres: number[]
   delArco: { id: string; pregunta: string; usada: boolean }[]
   hayPreguntas: number
-  sagasDatos: { id: number; nombre: string; arcos: number }[]
+  sagasDatos: { id: number; nombre: string; arcos: { id: number; nombre: string }[] }[]
   ganador: 0 | 1 | 'empate'
 }
 
@@ -465,12 +504,12 @@ export type VistaDbfPublica = {
   equipos: { nombre: string; color: string; puntos: number; quedan: ComodinDbf[]; amarillas: number; rojas: number; fuera: string[] }[]
   saga: { nombre: string; n: number; total: number } | null
   elige: 0 | 1 | null
-  arcos: (ArcoDbf & { de: 0 | 1 | null; libre: boolean })[] | null
+  arcos: (Omit<ArcoDbf, 'x2'> & { de: 0 | 1 | null; libre: boolean; propuesta: boolean })[] | null
   turno: {
     equipo: 0 | 1
     arco: string
     imagen: string | null
-    x2: boolean
+    puntos: number | null
     responde: string | null
     companero: boolean
     pregunta: string | null
@@ -482,7 +521,7 @@ export type VistaDbfPublica = {
     resultado: Turno['resultado']
     robo: Turno['robo']
   } | null
-  resumen: { equipo: 0 | 1; arco: string; x2: boolean; resultado: Turno['resultado']; robo: Turno['robo'] }[] | null
+  resumen: { equipo: 0 | 1; arco: string; puntos: number; resultado: Turno['resultado']; robo: Turno['robo'] }[] | null
   ganador: 0 | 1 | 'empate' | null
   evento: (NonNullable<EstadoDbf['evento']> & { color: string }) | null
 }

@@ -1,0 +1,124 @@
+/*
+ * Estilo de lo que sale en OBS: el del Fokajuegos antiguo (paneles oscuros, filos finos, Bebas Neue y Barlow)
+ * con acabado de rótulo de televisión. Los colores salen del tema (variables --c-*), que se cambia en el panel.
+ */
+@import "@fontsource/bebas-neue/400.css";
+@import "@fontsource/barlow/500.css";
+@import "@fontsource/barlow/600.css";
+@import "@fontsource/barlow/700.css";
+@import "@fontsource/barlow-condensed/600.css";
+@import "@fontsource/barlow-condensed/700.css";
+
+@layer components {
+.ov {
+  font-family: "Barlow", system-ui, sans-serif;
+  color: var(--c-texto);
+  --ov-sombra: 0 10px 34px rgb(0 0 0 / 0.55);
+}
+
+/* Recuadro base: fondo del tema, filo fino y una línea de luz arriba. */
+.ov-panel {
+  position: relative;
+  background:
+    repeating-linear-gradient(135deg, rgb(255 255 255 / 0.022) 0 1px, transparent 1px 10px),
+    var(--c-panel);
+  border: 1px solid var(--c-borde-suave);
+  border-radius: var(--c-radio);
+  box-shadow: var(--ov-sombra);
+}
+.ov-cristal .ov-panel { backdrop-filter: blur(14px); }
+.ov-panel::before {
+  content: "";
+  position: absolute;
+  top: -1px;
+  left: 50%;
+  width: 46%;
+  height: 1px;
+  transform: translateX(-50%);
+  background: linear-gradient(90deg, transparent, var(--c-borde), transparent);
+}
+
+.ov-titulo { font-family: "Bebas Neue", "Barlow Condensed", sans-serif; letter-spacing: 0.04em; line-height: 1; }
+.ov-etiqueta {
+  font-family: "Barlow Condensed", sans-serif;
+  font-weight: 700;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--c-acento);
+}
+.ov-suave { color: var(--c-suave); }
+.ov-acento { color: var(--c-acento); }
+.ov-sombra-texto { text-shadow: var(--c-sombra-texto, 0 2px 8px rgb(0 0 0 / 0.75)); }
+
+/* Respuestas (Yonkoncurso, opciones del Davy Back Fight) */
+.ov-respuesta {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  min-height: 64px;
+  padding: 12px 20px;
+  background: var(--c-panel-2);
+  border: 1px solid var(--c-borde-suave);
+  border-radius: calc(var(--c-radio) * 0.8);
+  box-shadow: 0 4px 16px rgb(0 0 0 / 0.4);
+  transition: background 300ms, border-color 300ms, opacity 300ms;
+}
+.ov-cristal .ov-respuesta { backdrop-filter: blur(10px); }
+.ov-letra {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 36px;
+  height: 36px;
+  border: 1.5px solid var(--c-borde);
+  border-radius: 50%;
+  font-family: "Bebas Neue", sans-serif;
+  font-size: 21px;
+  color: var(--c-acento);
+  transition: background 300ms, color 300ms, border-color 300ms;
+}
+.ov-respuesta-texto { font-size: 21px; font-weight: 600; line-height: 1.25; }
+.ov-respuesta.marcada { border-color: var(--c-acento); background: color-mix(in srgb, var(--c-acento) 14%, var(--c-panel-2)); }
+.ov-respuesta.marcada .ov-letra { background: var(--c-acento); border-color: var(--c-acento); color: var(--c-panel-solido); }
+.ov-respuesta.buena { border-color: var(--c-acierto); background: color-mix(in srgb, var(--c-acierto) 22%, var(--c-panel-2)); box-shadow: 0 0 22px color-mix(in srgb, var(--c-acierto) 35%, transparent); }
+.ov-respuesta.buena .ov-letra { background: var(--c-acierto); border-color: var(--c-acierto); color: #fff; }
+.ov-respuesta.mala { border-color: var(--c-fallo); background: color-mix(in srgb, var(--c-fallo) 20%, var(--c-panel-2)); }
+.ov-respuesta.mala .ov-letra { background: var(--c-fallo); border-color: var(--c-fallo); color: #fff; }
+.ov-respuesta.fuera { opacity: 0.12; }
+
+/* Barra de rondas: un segmento por ronda, el actual brilla y los seguros llevan filo. */
+.ov-rondas { display: flex; gap: 5px; justify-content: center; }
+.ov-ronda { height: 5px; flex: 1; max-width: 46px; border-radius: 3px; background: rgb(255 255 255 / 0.1); transition: background 400ms, box-shadow 400ms; }
+.ov-ronda.hecha { background: color-mix(in srgb, var(--c-acento) 40%, transparent); }
+.ov-ronda.actual { background: var(--c-acento); box-shadow: 0 0 10px var(--c-acento); }
+.ov-ronda.seguro { outline: 1px solid color-mix(in srgb, var(--c-acento) 55%, transparent); outline-offset: 2px; }
+
+/* Barras de tiempo */
+.ov-barra { height: 5px; border-radius: 3px; background: rgb(255 255 255 / 0.08); overflow: hidden; }
+.ov-barra > div { height: 100%; background: var(--c-acento); transition: width 1s linear; }
+
+}
+
+/* Animaciones (solo si el sistema no pide menos movimiento) */
+@keyframes ov-entrar { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: none; } }
+@keyframes ov-pop { 0% { transform: scale(1); } 50% { transform: scale(1.025); } 100% { transform: scale(1); } }
+@keyframes ov-temblor { 0%, 100% { transform: translateX(0); } 20% { transform: translateX(-6px); } 40% { transform: translateX(5px); } 60% { transform: translateX(-3px); } 80% { transform: translateX(2px); } }
+@keyframes ov-latir { from { opacity: 1; } to { opacity: 0.45; } }
+@keyframes ov-sonar { 0%, 100% { transform: rotate(-10deg); } 50% { transform: rotate(10deg); } }
+@media (prefers-reduced-motion: no-preference) {
+  .ov-entra { animation: ov-entrar 420ms cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+  .ov-respuesta.buena { animation: ov-pop 500ms ease; }
+  .ov-respuesta.mala { animation: ov-temblor 400ms ease; }
+  .ov-urgente { animation: ov-latir 500ms ease-in-out infinite alternate; }
+  .ov-suena { animation: ov-sonar 1.2s ease-in-out infinite; }
+}
+
+/* Editor de colocación */
+.ov-editar .ov-caja { outline: 1px dashed rgb(255 255 255 / 0.35); outline-offset: 4px; cursor: move; }
+.ov-editar .ov-caja.elegida { outline: 2px solid #38bdf8; }
+.ov-editar .ov-caja.oculta { opacity: 0.35; }
+.ov-hueco { display: grid; place-items: center; border: 2px dashed rgb(255 255 255 / 0.3); border-radius: 12px; background: rgb(56 189 248 / 0.08); color: rgb(255 255 255 / 0.7); font: 600 22px "Barlow", sans-serif; }
+.ov-asa { position: absolute; right: -14px; bottom: -14px; width: 26px; height: 26px; border-radius: 6px; background: #38bdf8; cursor: nwse-resize; box-shadow: 0 2px 8px rgb(0 0 0 / 0.5); }
+.ov-nombre-caja { position: absolute; left: 0; top: -34px; padding: 2px 10px; border-radius: 6px; background: #38bdf8; color: #04121c; font: 700 18px "Barlow", sans-serif; white-space: nowrap; }
+.ov-guia { position: absolute; background: #f472b6; pointer-events: none; }

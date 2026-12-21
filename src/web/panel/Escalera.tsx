@@ -1,14 +1,14 @@
 import { useState } from 'react'
-import { RONDAS, type Campeon } from '../../shared/juegos/escalera'
+import { RONDAS, type Campeon, type Peldano } from '../../shared/juegos/escalera'
 
 const berry = new Intl.NumberFormat('es-ES', { useGrouping: 'always' } as Intl.NumberFormatOptions)
 export const pts = (n: number) => `${berry.format(n)} pts`
 
 /** Escalera de rondas para el panel (la actual resaltada, los seguros marcados). */
-export function EscaleraPanel({ ronda }: { ronda: number }) {
+export function EscaleraPanel({ ronda, rondas = RONDAS }: { ronda: number; rondas?: Peldano[] }) {
   return (
     <ol className="space-y-0.5 text-sm" aria-label="Rondas">
-      {[...RONDAS].reverse().map((r) => (
+      {[...rondas].reverse().map((r) => (
         <li
           key={r.ronda}
           aria-current={r.ronda === ronda ? 'step' : undefined}

@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
 import type { VistaControl } from '../../shared/protocolo'
-import { puntosDe, RONDAS, seguroAntesDe } from '../../shared/juegos/escalera'
-import { COMODINES, EVENTOS, NOMBRE_COMODIN, RONDA_CAMBIO, type Ajustes, type Comodin, type Evento, type VistaYonkoControl } from '../../shared/juegos/yonkoncurso'
+import { puntosDe, seguroAntesDe } from '../../shared/juegos/escalera'
+import { COMODINES, EVENTOS, IMAGEN_COMODIN, NOMBRE_COMODIN, RONDA_CAMBIO, rondasDe, SONIDO_EVENTO, type Ajustes, type Comodin, type Evento, type VistaYonkoControl } from '../../shared/juegos/yonkoncurso'
+import { EditarEscalera } from './EditarEscalera'
+import { ElegirMedio } from './Medios'
 import { useCuentaAtras } from '../comun/useReloj'
 import { Campeones, EscaleraPanel, Empezar, pts } from './Escalera'
 import type { Enviar } from './main'
@@ -149,7 +151,8 @@ function Comodines({ e, a }: { e: VistaYonkoControl; a: (x: unknown) => void }) 
 
 function Juego({ e, a }: { e: VistaYonkoControl; a: (x: unknown) => void }) {
   const p = e.p
-  const enJuego = RONDAS[e.ronda - 1]
+  const rondas = rondasDe(e)
+  const enJuego = rondas[e.ronda - 1]
   // Atajos: M mostrar, A–D marcar, R revelar, espacio siguiente.
   useEffect(() => {
     const tecla = (ev: KeyboardEvent) => {
@@ -172,10 +175,10 @@ function Juego({ e, a }: { e: VistaYonkoControl; a: (x: unknown) => void }) {
       <header className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
         <h2 className="font-display text-2xl font-bold">{e.concursante}</h2>
         <span>
-          Ronda <strong>{e.ronda}</strong>/15 · en juego <strong className="text-berry">{pts(enJuego.puntos)}</strong>
+          Ronda <strong>{e.ronda}</strong>/{rondas.length} · en juego <strong className="text-berry">{pts(enJuego.puntos)}</strong>
         </span>
-        <span className="text-sm text-niebla">Asegurado: {pts(seguroAntesDe(e.ronda))}</span>
-        <button className="boton ml-auto" disabled={e.fase !== 'pregunta'} onClick={() => confirm(`¿${e.concursante} se rinde? Se lleva ${pts(seguroAntesDe(e.ronda))}.`) && a({ t: 'rendirse' })}>
+        <span className="text-sm text-niebla">Asegurado: {pts(seguroAntesDe(e.ronda, rondas))}</span>
+        <button className="boton ml-auto" disabled={e.fase !== 'pregunta'} onClick={() => confirm(`¿${e.concursante} se rinde? Se lleva ${pts(seguroAntesDe(e.ronda, rondas))}.`) && a({ t: 'rendirse' })}>
           Rendirse
         </button>
       </header>
@@ -227,7 +230,7 @@ function Juego({ e, a }: { e: VistaYonkoControl; a: (x: unknown) => void }) {
               <>
                 <button className="boton boton-principal text-lg" onClick={() => a({ t: 'siguiente' })}>
                   {e.acierto
-                    ? e.ronda >= 15
+                    ? e.ronda >= rondas.length
                       ? '¡Final!'
                       : 'Siguiente pregunta'
                     : e.sacrificado?.suerte === 'castigado'
@@ -245,7 +248,7 @@ function Juego({ e, a }: { e: VistaYonkoControl; a: (x: unknown) => void }) {
           </div>
           {e.fase === 'resuelta' && (
             <p className={`rounded-xl p-3 font-semibold ${e.acierto ? 'bg-acierto/25' : 'bg-fallo/25'}`} role="status">
-              {e.acierto ? `¡Acierto! ${pts(puntosDe(e.ronda))}` : `Fallo. Era la ${p.letra}.`}
+              {e.acierto ? `¡Acierto! ${pts(puntosDe(e.ronda, rondas))}` : `Fallo. Era la ${p.letra}.`}
               {e.sacrificado?.suerte === 'salvado' && ` ${e.sacrificado.usuario} se salva.`}
               {e.sacrificado?.suerte === 'castigado' && ` ${e.sacrificado.usuario} paga el pato (timeout) y se repite la ronda.`}
             </p>
@@ -264,7 +267,7 @@ function Juego({ e, a }: { e: VistaYonkoControl; a: (x: unknown) => void }) {
   )
 }
 
-function AjustesYonko({ e, a, medios }: { e: VistaYonkoControl; a: (x: unknown) => void; medios: string[] }) {
+function AjustesYonko({ e, a, medios, enviar }: { e: VistaYonkoControl; a: (x: unknown) => void; medios: string[]; enviar: Enviar }) {
   const [x, setX] = useState<Ajustes>(e.ajustes)
   useEffect(() => setX(e.ajustes), [e.ajustes])
   const num = (k: keyof Ajustes, etiqueta: string) => (
@@ -273,46 +276,58 @@ function AjustesYonko({ e, a, medios }: { e: VistaYonkoControl; a: (x: unknown) 
       <input className="campo" type="number" min={5} value={x[k] as number} onChange={(ev) => setX({ ...x, [k]: Number(ev.target.value) })} onBlur={() => a({ t: 'ajustes', ajustes: x })} />
     </label>
   )
-  const medio = (ev: Evento, campo: 'anim' | 'sonido') => (
-    <input
-      className="campo text-sm"
-      list="opf-medios"
-      placeholder={campo === 'anim' ? 'Animación (archivo o URL)' : 'Sonido (archivo o URL)'}
-      value={x.medios[ev]?.[campo] ?? ''}
-      onChange={(v) => setX({ ...x, medios: { ...x.medios, [ev]: { anim: '', sonido: '', ...x.medios[ev], [campo]: v.target.value } } })}
-      onBlur={() => a({ t: 'ajustes', ajustes: { medios: { [ev]: x.medios[ev] ?? { anim: '', sonido: '' } } } })}
-    />
-  )
+  const medio = (ev: Evento) => x.medios[ev] ?? { anim: '', sonido: '' }
+  const ponerMedio = (ev: Evento, campo: 'anim' | 'sonido', valor: string) => a({ t: 'ajustes', ajustes: { medios: { [ev]: { ...medio(ev), [campo]: valor } } } })
+  const enPartida = e.fase === 'pregunta' || e.fase === 'resuelta'
   return (
     <details className="panel p-5">
-      <summary className="cursor-pointer font-display text-xl font-bold">Ajustes, animaciones y sonidos</summary>
-      <div className="mt-4 space-y-4">
-        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-          {num('segundosVoto', 'Voto (segundos)')}
-          {num('segundosSacrificio', 'Sacrificio (segundos)')}
-          {num('segundosLlamada', 'Llamada (segundos)')}
-          {num('segundosTimeout', 'Timeout del sacrificado (s)')}
+      <summary className="cursor-pointer font-display text-xl font-bold">Ajustes</summary>
+      <div className="mt-4 space-y-6">
+        <EditarEscalera rondas={rondasDe(e)} bloqueada={enPartida} onGuardar={(rondas) => a({ t: 'ajustes', ajustes: { rondas } })} />
+
+        <div className="grid gap-3 sm:grid-cols-3">
+          {num('segundosVoto', 'Voto (s)')}
+          {num('segundosSacrificio', 'Sacrificio (s)')}
+          {num('segundosLlamada', 'Llamada (s)')}
+          {num('segundosTimeout', 'Timeout sacrificado (s)')}
+          <label className="block space-y-1">
+            <span className="etiqueta">Comando del sacrificio</span>
+            <input className="campo" value={x.comando} onChange={(v) => setX({ ...x, comando: v.target.value })} onBlur={() => a({ t: 'ajustes', ajustes: x })} />
+          </label>
         </div>
-        <label className="block max-w-xs space-y-1">
-          <span className="etiqueta">Comando del sacrificio</span>
-          <input className="campo" value={x.comando} onChange={(v) => setX({ ...x, comando: v.target.value })} onBlur={() => a({ t: 'ajustes', ajustes: x })} />
-        </label>
+
         <div className="space-y-2">
-          <p className="text-sm text-niebla">
-            Pon los archivos en la carpeta Medios ({medios.length} ahora) y elígelos aquí, o pega una URL. Vídeo (webm con transparencia), gif, imagen o sonido.
-          </p>
-          <datalist id="opf-medios">
-            {medios.map((m) => (
-              <option key={m} value={m} />
+          <span className="etiqueta">Imágenes de los comodines</span>
+          <div className="space-y-2">
+            {COMODINES.map((c) => (
+              <div key={c} className="flex items-center gap-3">
+                <span className="w-28 shrink-0 font-semibold">{NOMBRE_COMODIN[c]}</span>
+                <ElegirMedio
+                  tipo="imagen"
+                  etiqueta={`Imagen de ${NOMBRE_COMODIN[c]}`}
+                  valor={x.imagenes?.[c] ?? ''}
+                  defecto={IMAGEN_COMODIN[c]}
+                  medios={medios}
+                  enviar={enviar}
+                  onCambio={(v) => a({ t: 'ajustes', ajustes: { imagenes: { [c]: v } } })}
+                />
+              </div>
             ))}
-          </datalist>
-          {EVENTOS.map((ev) => (
-            <div key={ev} className="grid items-center gap-2 sm:grid-cols-[8rem_1fr_1fr]">
-              <span className="font-semibold">{NOMBRE_EVENTO[ev]}</span>
-              {medio(ev, 'anim')}
-              {medio(ev, 'sonido')}
-            </div>
-          ))}
+          </div>
+        </div>
+
+        <div className="space-y-2">
+          <span className="etiqueta">Sonidos y animaciones</span>
+          <div className="space-y-2">
+            {EVENTOS.map((ev) => (
+              <div key={ev} className="space-y-1.5 border-b border-white/5 pb-2">
+                <span className="font-semibold">{NOMBRE_EVENTO[ev]}</span>
+                <span className="flex items-center gap-2 text-sm text-niebla"><span className="w-20">Sonido</span><ElegirMedio tipo="sonido" etiqueta={`Sonido de ${NOMBRE_EVENTO[ev]}`} valor={medio(ev).sonido} defecto={SONIDO_EVENTO[ev]} medios={medios} enviar={enviar} onCambio={(v) => ponerMedio(ev, 'sonido', v)} /></span>
+                <span className="flex items-center gap-2 text-sm text-niebla"><span className="w-20">Animación</span><ElegirMedio tipo="anim" etiqueta={`Animación de ${NOMBRE_EVENTO[ev]}`} valor={medio(ev).anim} defecto="" medios={medios} enviar={enviar} onCambio={(v) => ponerMedio(ev, 'anim', v)} /></span>
+              </div>
+            ))}
+          </div>
+          <p className="text-sm text-niebla">«Probar» lo enseña o lo toca en OBS. Los sonidos se apagan en Diseño de OBS.</p>
         </div>
       </div>
     </details>
@@ -356,10 +371,10 @@ export function PanelYonkoncurso({ v, enviar }: { v: VistaControl; enviar: Envia
         )}
         <Campeones lista={e.campeones} visible={e.verCampeones} accion={a} />
         <Preguntas v={v} enviar={enviar} solo="yonkoncurso" />
-        <AjustesYonko e={e} a={a} medios={v.sistema.medios.archivos} />
+        <AjustesYonko e={e} a={a} medios={v.sistema.medios.archivos} enviar={enviar} />
       </div>
       <aside className="panel h-fit p-3">
-        <EscaleraPanel ronda={enPartida ? e.ronda : 0} />
+        <EscaleraPanel ronda={enPartida ? e.ronda : 0} rondas={rondasDe(e)} />
         <p className="mt-2 text-xs text-niebla">Cambio desde la ronda {RONDA_CAMBIO}</p>
       </aside>
     </div>

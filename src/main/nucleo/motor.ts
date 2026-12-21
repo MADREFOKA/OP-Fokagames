@@ -6,11 +6,19 @@ import type { MensajeChat } from '../../shared/chat'
 import type { Datos } from '../../shared/datos'
 import type { Contexto, Efecto, ModuloJuego } from '../../shared/juego'
 import { BANCO_VACIO, type Banco } from '../../shared/preguntas'
+import { cajasDe, ELEMENTOS, limpiarCaja, limpiarDiseno, limpiarTema, TEMA_DEFECTO, type Diseno } from '../../shared/diseno'
 import type { AccionSistema, Sistema, VistaControl, VistaPublica } from '../../shared/protocolo'
 import { CATALOGO } from '../../shared/juegos'
 import { limpiarNombre, MAX_JUGADORES, nombreLibre, nuevoCodigo, type EstadoSala, type VistaJugador } from '../../shared/sala'
 
-export type EstadoApp = { juego: string | null; juegos: Record<string, unknown>; sala: EstadoSala }
+export type EstadoApp = {
+  juego: string | null
+  juegos: Record<string, unknown>
+  sala: EstadoSala
+  diseno: Diseno
+  /** Para escuchar o ver en OBS un sonido o animación desde el panel. */
+  prueba?: { src: string; n: number } | null
+}
 
 export type OpcionesMotor = {
   modulos: ModuloJuego[]
@@ -46,7 +54,7 @@ export class Motor {
       codigo: typeof s?.codigo === 'string' && s.codigo.length === 4 ? s.codigo : nuevoCodigo(o.azar),
       jugadores: Array.isArray(s?.jugadores) ? s!.jugadores.slice(0, MAX_JUGADORES).map((j) => ({ ...j, conectado: false })) : [],
     }
-    this.estado = { juego, juegos, sala }
+    this.estado = { juego, juegos, sala, diseno: limpiarDiseno(g.diseno), prueba: null }
   }
 
   private ctx(): Contexto {
@@ -164,6 +172,36 @@ export class Motor {
       case 'salaAbrir':
         this.abrirSala(!!a.abierta)
         return true
+      case 'disenoTema':
+        this.ponerDiseno({ ...this.estado.diseno, tema: a.base ? limpiarTema(a.tema, TEMA_DEFECTO) : limpiarTema(a.tema, this.estado.diseno.tema) })
+        return true
+      case 'disenoCaja': {
+        if (!ELEMENTOS[a.juego]?.some((e) => e.id === a.id)) return false
+        const d = this.estado.diseno
+        const actual = d.juegos[a.juego] ?? {}
+        this.ponerDiseno({ ...d, juegos: { ...d.juegos, [a.juego]: { ...actual, [a.id]: { ...actual[a.id], ...limpiarCaja(a.caja) } } } })
+        return true
+      }
+      case 'disenoReiniciar': {
+        const d = this.estado.diseno
+        if (!a.juego) this.ponerDiseno({ ...d, tema: TEMA_DEFECTO })
+        else {
+          const juegos = { ...d.juegos }
+          if (a.id && juegos[a.juego]) {
+            const { [a.id]: _fuera, ...resto } = juegos[a.juego]
+            juegos[a.juego] = resto
+          } else delete juegos[a.juego]
+          this.ponerDiseno({ ...d, juegos })
+        }
+        return true
+      }
+      case 'probarMedio': {
+        const src = String(a.src ?? '').slice(0, 500)
+        if (!src) return false
+        this.estado = { ...this.estado, prueba: { src, n: (this.estado.prueba?.n ?? 0) + 1 } }
+        this.avisar()
+        return true
+      }
       case 'salaNueva':
         this.abrirSala(this.estado.sala.abierta, true)
         this.o.sistema?.(a)
@@ -185,6 +223,11 @@ export class Motor {
   }
 
   // ── Sala de móviles ───────────────────────────────────────────────────────────────────────────────────────────
+
+  private ponerDiseno(diseno: Diseno) {
+    this.estado = { ...this.estado, diseno }
+    this.avisar()
+  }
 
   private ponerSala(sala: EstadoSala) {
     this.estado = { ...this.estado, sala }
@@ -259,13 +302,16 @@ export class Motor {
     const ctx = this.ctx()
     const control: Record<string, unknown> = {}
     for (const [id, e] of Object.entries(this.estado.juegos)) control[id] = this.modulos.get(id)!.control(e, ctx)
-    return { rol: 'control', ahora: ctx.ahora, juego: this.estado.juego, juegos: CATALOGO, control, sistema, sala: this.estado.sala }
+    return { rol: 'control', ahora: ctx.ahora, juego: this.estado.juego, juegos: CATALOGO, control, sistema, sala: this.estado.sala, diseno: this.estado.diseno }
   }
 
   vistaPublica(): VistaPublica {
     const id = this.estado.juego
     const ctx = this.ctx()
-    if (!id) return { rol: 'publica', ahora: ctx.ahora, juego: null, publica: null }
-    return { rol: 'publica', ahora: ctx.ahora, juego: id, publica: this.modulos.get(id)!.publica(this.estadoDe(id), ctx) }
+    const d = this.estado.diseno
+    const diseno = { tema: d.tema, cajas: id ? cajasDe(d, id) : {} }
+    const prueba = this.estado.prueba ?? null
+    if (!id) return { rol: 'publica', ahora: ctx.ahora, juego: null, publica: null, diseno, prueba }
+    return { rol: 'publica', ahora: ctx.ahora, juego: id, publica: this.modulos.get(id)!.publica(this.estadoDe(id), ctx), diseno, prueba }
   }
 }

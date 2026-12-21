@@ -10,6 +10,17 @@ export const RONDAS: Peldano[] = [
 
 export const ULTIMA = RONDAS.length
 
+/** Limpia una escalera editada en el panel: de 1 a 30 rondas, dificultad 1–5, puntos crecientes no obligatorios. */
+export function limpiarRondas(r: unknown): Peldano[] {
+  if (!Array.isArray(r) || !r.length) return RONDAS
+  return r.slice(0, 30).map((x, i) => {
+    const o = (x ?? {}) as Partial<Peldano>
+    const d = Math.min(5, Math.max(1, Math.round(Number(o.dificultad)) || 1))
+    const p = Math.min(1e9, Math.max(0, Math.round(Number(o.puntos)) || 0))
+    return { ronda: i + 1, dificultad: d, puntos: p, seguro: !!o.seguro }
+  })
+}
+
 const TITULOS: [number, string][] = [
   [30000, 'Rey de los Piratas'],
   [20000, 'Yonko'],
@@ -28,12 +39,12 @@ const TITULOS: [number, string][] = [
 export const titulo = (puntos: number) => TITULOS.find(([min]) => puntos >= min)![1]
 
 /** Puntos ganados al superar la ronda `r` (0 si ninguna). */
-export const puntosDe = (r: number) => (r >= 1 ? RONDAS[Math.min(r, ULTIMA) - 1].puntos : 0)
+export const puntosDe = (r: number, rondas: Peldano[] = RONDAS) => (r >= 1 ? rondas[Math.min(r, rondas.length) - 1].puntos : 0)
 
 /** Puntos asegurados si se falla en la ronda `r`: los del último seguro superado. */
-export const seguroAntesDe = (r: number) => {
+export const seguroAntesDe = (r: number, rondas: Peldano[] = RONDAS) => {
   let p = 0
-  for (const x of RONDAS) if (x.ronda < r && x.seguro) p = x.puntos
+  for (const x of rondas) if (x.ronda < r && x.seguro) p = x.puntos
   return p
 }
 

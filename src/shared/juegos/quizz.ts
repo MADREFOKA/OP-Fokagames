@@ -4,7 +4,7 @@
  */
 import { definirJuego, type Contexto, type Efecto } from '../juego'
 import { elegirPregunta, type Info, type PreguntaQuizz } from '../preguntas'
-import { anotarCampeon, limpiarConcursante, puntosDe, RONDAS, titulo, ULTIMA, type Campeon } from './escalera'
+import { anotarCampeon, limpiarConcursante, limpiarRondas, puntosDe, RONDAS, titulo, type Campeon, type Peldano } from './escalera'
 
 export type EstadoQuizz = {
   fase: 'preparar' | 'pregunta' | 'resuelta' | 'fin'
@@ -22,6 +22,9 @@ export type EstadoQuizz = {
   campeones: Campeon[]
   verCampeones: boolean
   evento: { tipo: 'bien' | 'mal'; n: number } | null
+  rondas: Peldano[]
+  /** Sonidos propios de acierto y fallo (vacío = los de la app). */
+  sonidos: { bien: string; mal: string }
 }
 
 export type AccionQuizz =
@@ -35,14 +38,17 @@ export type AccionQuizz =
   | { t: 'terminar' }
   | { t: 'verCampeones'; ver: boolean }
   | { t: 'quitarCampeon'; i: number }
+  | { t: 'ajustes'; rondas?: Peldano[]; sonidos?: Partial<{ bien: string; mal: string }> }
 
 const inicial = (): EstadoQuizz => ({
   fase: 'preparar', concursante: '', ronda: 0, p: null, repetida: false, mostrada: false, verRespuesta: false, acierto: null,
-  fallos: 0, final: null, salidas: [], campeones: [], verCampeones: false, evento: null,
+  fallos: 0, final: null, salidas: [], campeones: [], verCampeones: false, evento: null, rondas: RONDAS, sonidos: { bien: '', mal: '' },
 })
 
+const rondasDe = (e: EstadoQuizz) => e.rondas ?? RONDAS
+
 function nuevaPregunta(e: EstadoQuizz, ctx: Contexto): EstadoQuizz {
-  const x = elegirPregunta(ctx.preguntas.quizz, RONDAS[e.ronda - 1].dificultad, ctx.preguntas.usadas, e.salidas, ctx.azar)
+  const x = elegirPregunta(ctx.preguntas.quizz, rondasDe(e)[e.ronda - 1].dificultad, ctx.preguntas.usadas, e.salidas, ctx.azar)
   return {
     ...e, fase: 'pregunta', p: x?.p ?? null, repetida: !!x?.repetida, mostrada: false, verRespuesta: false, acierto: null,
     salidas: x ? [...e.salidas, x.p.id] : e.salidas,
@@ -59,13 +65,13 @@ export const quizz = definirJuego<EstadoQuizz, AccionQuizz>({
   nombre: 'Quizz',
   descripcion: 'Preguntas sin opciones: el presentador decide si vale. Fallar no elimina.',
   inicial,
-  reiniciar: (e) => ({ ...inicial(), campeones: e.campeones }),
+  reiniciar: (e) => ({ ...inicial(), campeones: e.campeones, rondas: rondasDe(e), sonidos: e.sonidos ?? inicial().sonidos }),
   aplicar(e, a, ctx) {
     switch (a.t) {
       case 'empezar': {
         const concursante = limpiarConcursante(a.concursante)
         if (!concursante || (e.fase !== 'preparar' && e.fase !== 'fin')) return e
-        return nuevaPregunta({ ...inicial(), campeones: e.campeones, evento: e.evento, concursante, ronda: 1 }, ctx)
+        return nuevaPregunta({ ...inicial(), campeones: e.campeones, evento: e.evento, rondas: rondasDe(e), sonidos: e.sonidos ?? inicial().sonidos, concursante, ronda: 1 }, ctx)
       }
       case 'mostrar':
         return e.fase === 'pregunta' && e.p && !e.mostrada ? { ...e, mostrada: true } : e
@@ -82,7 +88,8 @@ export const quizz = definirJuego<EstadoQuizz, AccionQuizz>({
       case 'siguiente': {
         if (e.fase !== 'resuelta') return e
         if (!e.acierto) return nuevaPregunta(e, ctx)
-        if (e.ronda >= ULTIMA) return acabar(e, puntosDe(ULTIMA), 'completo', ctx)
+        const rondas = rondasDe(e)
+        if (e.ronda >= rondas.length) return acabar(e, puntosDe(rondas.length, rondas), 'completo', ctx)
         return nuevaPregunta({ ...e, ronda: e.ronda + 1 }, ctx)
       }
       case 'saltar':
@@ -91,15 +98,21 @@ export const quizz = definirJuego<EstadoQuizz, AccionQuizz>({
       case 'plantarse': {
         if (e.fase !== 'pregunta' && e.fase !== 'resuelta') return e
         const superadas = e.fase === 'resuelta' && e.acierto ? e.ronda : e.ronda - 1
-        return acabar(e, puntosDe(superadas), 'plantado', ctx)
+        return acabar(e, puntosDe(superadas, rondasDe(e)), 'plantado', ctx)
       }
       case 'terminar':
-        return e.fase === 'preparar' ? e : { ...inicial(), campeones: e.campeones, evento: e.evento }
+        return e.fase === 'preparar' ? e : { ...inicial(), campeones: e.campeones, evento: e.evento, rondas: rondasDe(e), sonidos: e.sonidos ?? inicial().sonidos }
       case 'verCampeones':
         return e.verCampeones !== !!a.ver ? { ...e, verCampeones: !!a.ver } : e
       case 'quitarCampeon': {
         const i = Number(a.i)
         return i >= 0 && i < e.campeones.length ? { ...e, campeones: e.campeones.filter((_, k) => k !== i) } : e
+      }
+      case 'ajustes': {
+        const rondas = a.rondas && (e.fase === 'preparar' || e.fase === 'fin') ? limpiarRondas(a.rondas) : rondasDe(e)
+        const s0 = e.sonidos ?? inicial().sonidos
+        const limpiar = (v: unknown, def: string) => (typeof v === 'string' ? v.trim().slice(0, 500) : def)
+        return { ...e, rondas, sonidos: { bien: limpiar(a.sonidos?.bien, s0.bien), mal: limpiar(a.sonidos?.mal, s0.mal) } }
       }
       default:
         return e
@@ -125,7 +138,9 @@ export const quizz = definirJuego<EstadoQuizz, AccionQuizz>({
     acierto: e.fase === 'resuelta' ? e.acierto : null,
     final: e.final,
     campeones: e.verCampeones ? e.campeones.slice(0, 10) : null,
-    evento: e.evento,
+    evento: e.evento ? { ...e.evento, sonido: (e.sonidos ?? inicial().sonidos)[e.evento.tipo] || `app:sonidos/${e.evento.tipo}.wav` } : null,
+    rondas: rondasDe(e),
+    puntos: e.ronda > 1 ? rondasDe(e)[Math.min(e.ronda - 1, rondasDe(e).length) - 1].puntos : 0,
   }),
 })
 
@@ -140,5 +155,7 @@ export type VistaQuizzPublica = {
   acierto: boolean | null
   final: EstadoQuizz['final']
   campeones: Campeon[] | null
-  evento: EstadoQuizz['evento']
+  evento: (NonNullable<EstadoQuizz['evento']> & { sonido: string }) | null
+  rondas: Peldano[]
+  puntos: number
 }

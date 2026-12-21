@@ -35,6 +35,8 @@ const TIPOS: Record<string, string> = {
 
 /** Lo más grande que se acepta al subir un CSV de preguntas. */
 const MAX_CSV = 8 * 1024 * 1024
+/** Lo más grande que se acepta al subir una animación o un sonido. */
+const MAX_MEDIO = 80 * 1024 * 1024
 
 const PAGINAS: Record<string, string> = { '/panel': 'panel.html', '/overlay': 'overlay.html', '/jugar': 'jugar.html', '/puente': 'puente.html' }
 
@@ -66,6 +68,8 @@ export type OpcionesServidor = {
   dirMedios?: string
   /** Subir un CSV de preguntas desde el panel (POST /api/preguntas?nombre=…). */
   subirPreguntas?: (nombre: string, texto: string) => unknown
+  /** Subir una animación, imagen o sonido a la carpeta Medios (POST /api/medios?nombre=…). */
+  subirMedio?: (nombre: string, datos: Buffer) => unknown
   /** La ventana oculta que hace de anfitriona PeerJS (solo desde este PC). */
   puente?: { conectado: (enviar: (m: AlPuente) => void) => void; mensaje: (m: DelPuente) => void; fuera: () => void }
 }
@@ -104,7 +108,8 @@ export class Servidor {
         res.writeHead(200, { 'Content-Type': TIPOS['.json'], 'Cache-Control': 'no-store' }).end(o.datosJson())
         return
       }
-      if (ruta === '/api/preguntas') return this.recibirPreguntas(req, res, url)
+      if (ruta === '/api/preguntas') return this.recibir(req, res, MAX_CSV, this.o.subirPreguntas && ((b) => this.o.subirPreguntas!(url.searchParams.get('nombre') ?? 'preguntas.csv', b.toString('utf8'))))
+      if (ruta === '/api/medios') return this.recibir(req, res, MAX_MEDIO, this.o.subirMedio && ((b) => this.o.subirMedio!(url.searchParams.get('nombre') ?? 'medio', b)))
       if (ruta.startsWith('/medios/') && o.dirMedios) return this.servirArchivo(ruta.slice(8), res, o.dirMedios)
       const archivo = PAGINAS[ruta] ?? ruta.slice(1)
       this.servirArchivo(archivo, res)
@@ -117,17 +122,17 @@ export class Servidor {
     })
   }
 
-  /** Solo el panel: desde este PC, o con el PIN en la cabecera X-Pin (la tablet). */
-  private recibirPreguntas(req: IncomingMessage, res: import('node:http').ServerResponse, url: URL) {
+  /** Subidas del panel: solo desde este PC, o con el PIN en la cabecera X-Pin (la tablet). */
+  private recibir(req: IncomingMessage, res: import('node:http').ServerResponse, max: number, guardar: ((b: Buffer) => unknown) | undefined) {
     const json = (code: number, v: unknown) => res.writeHead(code, { 'Content-Type': TIPOS['.json'] }).end(JSON.stringify(v))
-    if (req.method !== 'POST' || !this.o.subirPreguntas) return json(405, { error: 'Solo POST' })
+    if (req.method !== 'POST' || !guardar) return json(405, { error: 'Solo POST' })
     const local = (this.o.esLocal ?? esLocal)(req)
     if (!local && req.headers['x-pin'] !== this.o.pin()) return json(403, { error: 'PIN' })
     let total = 0
     const trozos: Buffer[] = []
     req.on('data', (c: Buffer) => {
       total += c.length
-      if (total > MAX_CSV) {
+      if (total > max) {
         json(413, { error: 'El archivo es demasiado grande.' })
         req.destroy()
       } else trozos.push(c)
@@ -135,7 +140,7 @@ export class Servidor {
     req.on('end', () => {
       if (res.headersSent) return
       try {
-        json(200, this.o.subirPreguntas!(url.searchParams.get('nombre') ?? 'preguntas.csv', Buffer.concat(trozos).toString('utf8')))
+        json(200, guardar(Buffer.concat(trozos)))
       } catch (e) {
         json(500, { error: (e as Error).message })
       }

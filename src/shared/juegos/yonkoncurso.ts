@@ -7,7 +7,7 @@ import { definirJuego, type Contexto, type Efecto } from '../juego'
 import { abiertaAhora, cerrar as cerrarVoto, nuevaVotacion, recuento, votar, type Votacion } from '../herramientas/votacion'
 import { abiertoAhora, abrir as abrirSorteo, apuntar, cuantos, elegir, nuevoSorteo, type Apuntado, type Sorteo } from '../herramientas/sorteo'
 import { elegirPregunta, type Info, type PreguntaYonko } from '../preguntas'
-import { anotarCampeon, limpiarConcursante, RONDAS, seguroAntesDe, titulo, ULTIMA, type Campeon } from './escalera'
+import { anotarCampeon, limpiarConcursante, limpiarRondas, RONDAS, seguroAntesDe, titulo, type Campeon, type Peldano } from './escalera'
 
 export const COMODINES = ['cincuenta', 'voto', 'sacrificio', 'cambio', 'llamada', 'ruleta'] as const
 export type Comodin = (typeof COMODINES)[number]
@@ -37,6 +37,29 @@ export type Ajustes = {
   segundosTimeout: number
   comando: string
   medios: Partial<Record<Evento, Medio>>
+  /** Imagen propia de cada comodín (vacío = la que trae la app). */
+  imagenes: Partial<Record<Comodin, string>>
+  rondas: Peldano[]
+}
+
+/** Lo que trae la app de serie: imágenes de los comodines y sonidos (como en el Fokajuegos antiguo). */
+export const IMAGEN_COMODIN: Record<Comodin, string> = {
+  cincuenta: 'app:comodines/cincuenta.svg',
+  voto: 'app:comodines/voto.svg',
+  sacrificio: 'app:comodines/sacrificio.svg',
+  cambio: 'app:comodines/cambio.svg',
+  llamada: 'app:comodines/llamada.svg',
+  ruleta: 'app:comodines/ruleta.svg',
+}
+export const SONIDO_EVENTO: Record<Evento, string> = {
+  bien: 'app:sonidos/bien.wav',
+  mal: 'app:sonidos/mal.wav',
+  cincuenta: 'app:sonidos/mitad.wav',
+  voto: 'app:sonidos/chat.wav',
+  sacrificio: 'app:sonidos/vida.wav',
+  cambio: 'app:sonidos/cambio.wav',
+  llamada: 'app:sonidos/llamada.wav',
+  ruleta: 'app:sonidos/ruleta.wav',
 }
 
 export type Activo =
@@ -93,7 +116,7 @@ export type AccionYonko =
 
 const LETRAS = ['A', 'B', 'C', 'D']
 
-const AJUSTES: Ajustes = { segundosVoto: 30, segundosSacrificio: 60, segundosLlamada: 60, segundosTimeout: 3600, comando: '!sacrifico', medios: {} }
+const AJUSTES: Ajustes = { segundosVoto: 30, segundosSacrificio: 60, segundosLlamada: 60, segundosTimeout: 3600, comando: '!sacrifico', medios: {}, imagenes: {}, rondas: RONDAS }
 
 const inicial = (): EstadoYonko => ({
   fase: 'preparar', concursante: '', ronda: 0, p: null, repetida: false, mostrada: false, eliminadas: [], marcada: null,
@@ -101,11 +124,14 @@ const inicial = (): EstadoYonko => ({
   verCampeones: false, evento: null, ajustes: AJUSTES,
 })
 
+/** Escalera de la partida (las partidas guardadas antes no la tenían). */
+export const rondasDe = (e: { ajustes: Ajustes }) => e.ajustes.rondas ?? RONDAS
+
 const evento = (e: EstadoYonko, tipo: Evento): EstadoYonko['evento'] => ({ tipo, n: (e.evento?.n ?? 0) + 1 })
 
 /** Pone una pregunta nueva para la ronda actual. */
 function nuevaPregunta(e: EstadoYonko, ctx: Contexto): EstadoYonko {
-  const d = RONDAS[e.ronda - 1].dificultad
+  const d = rondasDe(e)[e.ronda - 1].dificultad
   const x = elegirPregunta(ctx.preguntas.yonkoncurso, d, ctx.preguntas.usadas, e.salidas, ctx.azar)
   return {
     ...e, fase: 'pregunta', p: x?.p ?? null, repetida: !!x?.repetida, mostrada: false, eliminadas: [], marcada: null, acierto: null,
@@ -201,16 +227,17 @@ export const yonkoncurso = definirJuego<EstadoYonko, AccionYonko>({
         if (e.fase !== 'resuelta') return e
         if (e.acierto) {
           const limpio = { ...e, sacrificado: null }
-          if (e.ronda >= ULTIMA) return acabar(limpio, RONDAS[ULTIMA - 1].puntos, 'completo', ctx)
+          const rondas = rondasDe(e)
+          if (e.ronda >= rondas.length) return acabar(limpio, rondas[rondas.length - 1].puntos, 'completo', ctx)
           return nuevaPregunta({ ...limpio, ronda: e.ronda + 1 }, ctx)
         }
         // Falló: si había sacrificado, él paga y se repite la ronda con otra pregunta.
         if (e.sacrificado?.suerte === 'castigado') return nuevaPregunta({ ...e, sacrificado: null }, ctx)
-        return acabar(e, seguroAntesDe(e.ronda), 'fallo', ctx)
+        return acabar(e, seguroAntesDe(e.ronda, rondasDe(e)), 'fallo', ctx)
       }
       case 'rendirse':
         // Como en el original: quien se rinde se lleva lo asegurado.
-        return e.fase === 'pregunta' ? acabar(e, seguroAntesDe(e.ronda), 'rendido', ctx) : e
+        return e.fase === 'pregunta' ? acabar(e, seguroAntesDe(e.ronda, rondasDe(e)), 'rendido', ctx) : e
       case 'terminar':
         return e.fase === 'preparar' ? e : { ...inicial(), campeones: e.campeones, ajustes: e.ajustes, evento: e.evento }
       case 'comodin':
@@ -246,6 +273,11 @@ export const yonkoncurso = definirJuego<EstadoYonko, AccionYonko>({
         const medios: Ajustes['medios'] = { ...e.ajustes.medios }
         if (x.medios && typeof x.medios === 'object')
           for (const ev of EVENTOS) if (ev in x.medios) medios[ev] = limpiarMedio((x.medios as Record<string, unknown>)[ev])
+        const imagenes: Ajustes['imagenes'] = { ...(e.ajustes.imagenes ?? {}) }
+        if (x.imagenes && typeof x.imagenes === 'object')
+          for (const c of COMODINES) if (c in x.imagenes) imagenes[c] = String((x.imagenes as Record<string, unknown>)[c] ?? '').trim().slice(0, 500)
+        // La escalera solo se cambia entre partidas.
+        const rondas = x.rondas && (e.fase === 'preparar' || e.fase === 'fin') ? limpiarRondas(x.rondas) : rondasDe(e)
         const comando = typeof x.comando === 'string' && /^!\S{1,24}$/.test(x.comando.trim()) ? x.comando.trim() : e.ajustes.comando
         return {
           ...e,
@@ -256,6 +288,8 @@ export const yonkoncurso = definirJuego<EstadoYonko, AccionYonko>({
             segundosTimeout: segundos(x.segundosTimeout, e.ajustes.segundosTimeout, 1209600),
             comando,
             medios,
+            imagenes,
+            rondas,
           },
         }
       }
@@ -301,9 +335,9 @@ export const yonkoncurso = definirJuego<EstadoYonko, AccionYonko>({
 // ── Vistas ─────────────────────────────────────────────────────────────────────────────────────────────────────
 
 export type VistaActivo =
-  | { t: 'voto'; abierta: boolean; fin: number | null; porOpcion: number[]; total: number; ganadoras: number[] }
-  | { t: 'sacrificio'; abierto: boolean; fin: number | null; apuntados: number; comando: string; ultimos: string[] }
-  | { t: 'llamada'; fin: number }
+  | { t: 'voto'; abierta: boolean; fin: number | null; porOpcion: number[]; total: number; ganadoras: number[]; duracion: number }
+  | { t: 'sacrificio'; abierto: boolean; fin: number | null; apuntados: number; comando: string; ultimos: string[]; duracion: number }
+  | { t: 'llamada'; fin: number; duracion: number }
   | { t: 'ruleta'; resultado: number; desde: number }
   | null
 
@@ -312,13 +346,15 @@ function vistaActivo(e: EstadoYonko, ctx: Contexto): VistaActivo {
   if (!a) return null
   if (a.t === 'voto') {
     const r = recuento(a.v)
-    return { t: 'voto', abierta: abiertaAhora(a.v, ctx.ahora), fin: a.v.fin, porOpcion: r.porOpcion, total: r.total, ganadoras: r.ganadoras }
+    return { t: 'voto', abierta: abiertaAhora(a.v, ctx.ahora), fin: a.v.fin, porOpcion: r.porOpcion, total: r.total, ganadoras: r.ganadoras, duracion: e.ajustes.segundosVoto * 1000 }
   }
   if (a.t === 'sacrificio')
     return {
       t: 'sacrificio', abierto: abiertoAhora(a.s, ctx.ahora), fin: a.s.fin, apuntados: cuantos(a.s), comando: a.s.comando,
       ultimos: Object.values(a.s.apuntados).slice(-8).map((x) => x.usuario),
+      duracion: e.ajustes.segundosSacrificio * 1000,
     }
+  if (a.t === 'llamada') return { ...a, duracion: e.ajustes.segundosLlamada * 1000 }
   return a
 }
 
@@ -339,11 +375,17 @@ export type VistaYonkoPublica = {
   final: EstadoYonko['final']
   campeones: Campeon[] | null
   evento: (EstadoYonko['evento'] & Partial<Medio>) | null
+  imagenes: Record<Comodin, string>
+  rondas: Peldano[]
+  puntos: number
 }
 
 export function vistaPublica(e: EstadoYonko, ctx: Contexto): VistaYonkoPublica {
   const resuelta = e.fase === 'resuelta'
-  const medio = e.evento ? e.ajustes.medios[e.evento.tipo] : undefined
+  const m = e.evento ? e.ajustes.medios[e.evento.tipo] : undefined
+  // Sin nada elegido, suena el sonido que trae la app.
+  const medio = e.evento ? { anim: m?.anim ?? '', sonido: m?.sonido || SONIDO_EVENTO[e.evento.tipo] } : undefined
+  const rondas = rondasDe(e)
   return {
     fase: e.fase,
     concursante: e.concursante,
@@ -360,6 +402,10 @@ export function vistaPublica(e: EstadoYonko, ctx: Contexto): VistaYonkoPublica {
     final: e.final,
     campeones: e.verCampeones ? e.campeones.slice(0, 10) : null,
     evento: e.evento ? { ...e.evento, ...(medio ?? {}) } : null,
+    imagenes: Object.fromEntries(COMODINES.map((c) => [c, e.ajustes.imagenes?.[c] || IMAGEN_COMODIN[c]])) as Record<Comodin, string>,
+    rondas,
+    // Puntos ya ganados (rondas superadas).
+    puntos: e.ronda > 1 ? rondas[Math.min(e.ronda - 1, rondas.length) - 1].puntos : 0,
   }
 }
 

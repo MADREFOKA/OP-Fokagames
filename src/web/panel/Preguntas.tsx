@@ -4,6 +4,14 @@ import type { VistaControl } from '../../shared/protocolo'
 import { pinGuardado } from '../comun/conexion'
 import type { Enviar } from './main'
 
+/** Columnas de cada CSV, para recordarlas en el panel de cada juego. */
+const FORMATO: Record<TipoBanco, string> = {
+  yonkoncurso: 'pregunta, respuesta_a…d, correcta, dificultad',
+  quizz: 'pregunta, respuesta, dificultad',
+  pasapalabra: 'Letra, Pregunta, Respuesta; un archivo por rosco',
+  dbf: 'saga, arco, pregunta, respuesta, pista, opcion_a…d, correcta',
+}
+
 const NOMBRE_TIPO: Record<TipoBanco, string> = { yonkoncurso: 'Yonkoncurso', quizz: 'Quizz', pasapalabra: 'Pasapalabra', dbf: 'Davy Back Fight' }
 
 async function subir(f: File): Promise<string> {
@@ -96,17 +104,16 @@ export function Preguntas({ v, enviar, solo }: { v: VistaControl; enviar: Enviar
 
       {vacio && (
         <p className="text-niebla">
-          {solo === 'dbf' ? (
+          {solo === 'dbf' ? 'Aún no hay preguntas (se puede jugar con preguntas en voz alta).' : solo === 'pasapalabra' ? 'Aún no hay roscos.' : 'Aún no hay preguntas.'} Sube tus CSV
+          {solo && ` (${FORMATO[solo]})`}. Se guardan en tu carpeta {b.carpeta}
+          {solo === 'dbf' && (
             <>
-              Aún no hay preguntas del Davy Back Fight. Puedes jugar igual (con preguntas tuyas en voz alta) o subir un CSV con las columnas{' '}
-              <em>saga, arco, pregunta, respuesta, pista, opcion_a, opcion_b, opcion_c, opcion_d, correcta, info</em>. El arco se escribe como en OPBD; pista y
-              opciones son para los comodines (pueden ir vacías).{' '}
+              {' · '}
               <a className="underline" href="plantillas/davy-back-fight.csv" download>
                 Descargar plantilla
               </a>
             </>
-          ) : solo === 'pasapalabra' ? 'Aún no hay roscos. Sube los CSV de Pasapalabra (Letra, Pregunta, Respuesta): cada archivo es un rosco, con su nombre.' : <>Aún no hay preguntas. Sube tus CSV (los mismos del Fokagames antiguo: <em>pregunta, respuesta_a…d, correcta, dificultad</em> para el
-          Yonkoncurso; <em>pregunta, respuesta, dificultad</em> para el Quizz). Se guardan en tu carpeta {b.carpeta}, no se suben a ningún sitio.</>}
+          )}
         </p>
       )}
 

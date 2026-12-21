@@ -30,11 +30,17 @@ function preparar(csv = CSV, datos: Datos = DATOS) {
   const a = (x: object) => m.aplicar('davybackfight', x)
   return {
     a,
+    elegir: (arcoId: number) => a({ t: 'proponerArco', arcoId }) && a({ t: 'confirmarArco' }),
     efectos,
     c: () => m.vistaControl(sistema).control.davybackfight as VistaDbfControl,
     p: () => m.vistaPublica().publica as VistaDbfPublica,
     empezar: (x2Azar = false, sagas = [1, 2]) =>
-      a({ t: 'empezar', equipos: [{ nombre: 'Mugis', jugadores: ['Luffy', 'Zoro'] }, { nombre: 'Foxy', jugadores: ['Porche', 'Hamburg'] }], sagas, x2Azar }),
+      a({
+        t: 'empezar',
+        equipos: [{ nombre: 'Mugis', jugadores: ['Luffy', 'Zoro'] }, { nombre: 'Foxy', jugadores: ['Porche', 'Hamburg'] }],
+        rondas: sagas.map((id) => ({ nombre: datos.sagas.find((x) => x.id === id)?.nombre ?? '?', arcos: datos.arcos.filter((r) => r.sagaId === id).map((r) => r.id) })),
+        x2Azar,
+      }),
   }
 }
 
@@ -53,6 +59,20 @@ describe('CSV del Davy Back Fight', () => {
 })
 
 describe('Davy Back Fight', () => {
+  it('elegir arco: se señala, se puede cambiar y se confirma; se puede deshacer', () => {
+    const t = preparar()
+    t.empezar()
+    t.a({ t: 'proponerArco', arcoId: 1 })
+    expect(t.p().arcos?.find((x) => x.id === 1)?.propuesta).toBe(true)
+    t.a({ t: 'proponerArco', arcoId: 2 })
+    t.a({ t: 'confirmarArco' })
+    expect(t.c().elecciones).toEqual([{ equipo: 0, arcoId: 2 }])
+    t.a({ t: 'deshacerEleccion' })
+    expect(t.c()).toMatchObject({ elecciones: [], elige: 0, propuesta: 2 })
+    expect(t.a({ t: 'confirmarArco' })).toBe(true)
+    expect(t.c().elige).toBe(1)
+  })
+
   it('una ronda por saga: cada equipo elige un arco y contesta su pregunta', () => {
     const t = preparar()
     t.empezar()
@@ -60,9 +80,9 @@ describe('Davy Back Fight', () => {
     expect(e.fase).toBe('elegir')
     expect(e.sagas.map((s) => s.nombre)).toEqual(['East Blue', 'Alabasta'])
     expect(e.elige).toBe(0)
-    t.a({ t: 'elegirArco', arcoId: 3 })
-    expect(t.a({ t: 'elegirArco', arcoId: 3 })).toBe(false) // ya elegido
-    t.a({ t: 'elegirArco', arcoId: 2 })
+    t.elegir(3)
+    expect(t.elegir(3)).toBe(false) // ya elegido
+    t.elegir(2)
     e = t.c()
     expect(e.fase).toBe('responder')
     expect(e.turnos.map((x) => [x.equipo, x.arcoId])).toEqual([[0, 3], [1, 2]])
@@ -98,9 +118,11 @@ describe('Davy Back Fight', () => {
     t.a({ t: 'marcarX2', arcoId: x2 })
     t.a({ t: 'marcarX2', arcoId: 2 })
     expect(t.c().sagas[0].arcos.filter((x) => x.x2).map((x) => x.id)).toEqual([2])
-    t.a({ t: 'elegirArco', arcoId: 2 })
+    t.elegir(2)
     expect(t.a({ t: 'marcarX2', arcoId: 1 })).toBe(false) // ya se ha empezado a elegir
-    t.a({ t: 'elegirArco', arcoId: 1 })
+    // En OBS no se ve cuál es x2.
+    expect(JSON.stringify(t.p().arcos)).not.toContain('x2')
+    t.elegir(1)
     t.a({ t: 'resolver', acierto: true })
     e = t.c()
     expect(e.equipos[0].puntos).toBe(2)
@@ -109,8 +131,8 @@ describe('Davy Back Fight', () => {
   it('comodines: pista y opciones solo si la pregunta las tiene, una vez por partida', () => {
     const t = preparar()
     t.empezar()
-    t.a({ t: 'elegirArco', arcoId: 1 })
-    t.a({ t: 'elegirArco', arcoId: 3 })
+    t.elegir(1)
+    t.elegir(3)
     t.a({ t: 'comodin', c: 'pista' })
     expect(t.p().turno?.pista).toBe('Pelirrojo')
     t.a({ t: 'comodin', c: 'opciones' })
@@ -130,8 +152,8 @@ describe('Davy Back Fight', () => {
   it('treta: tras el fallo del rival, roba; si acierta suma, si falla resta', () => {
     const t = preparar()
     t.empezar()
-    t.a({ t: 'elegirArco', arcoId: 1 })
-    t.a({ t: 'elegirArco', arcoId: 2 })
+    t.elegir(1)
+    t.elegir(2)
     expect(t.a({ t: 'comodin', c: 'treta' })).toBe(false) // aún no ha fallado
     t.a({ t: 'comodin', c: 'opciones' })
     t.a({ t: 'resolver', acierto: false })
@@ -159,16 +181,16 @@ describe('Davy Back Fight', () => {
     t.a({ t: 'tarjeta', equipo: 1, jugador: 'Hamburg', tipo: 'roja' })
     expect(t.c().equipos[1].puntos).toBe(-1)
     // Saga 1 sigue jugando todo el mundo; en la 2 Porche y Hamburg están fuera.
-    t.a({ t: 'elegirArco', arcoId: 1 })
-    t.a({ t: 'elegirArco', arcoId: 2 })
+    t.elegir(1)
+    t.elegir(2)
     expect(t.c().turnos[1].responde).toBe('Porche')
     t.a({ t: 'resolver', acierto: true })
     t.a({ t: 'siguiente' })
     t.a({ t: 'resolver', acierto: true })
     t.a({ t: 'siguiente' })
     t.a({ t: 'siguienteSaga' })
-    t.a({ t: 'elegirArco', arcoId: 4 })
-    t.a({ t: 'elegirArco', arcoId: 5 })
+    t.elegir(4)
+    t.elegir(5)
     const e = t.c()
     const deFoxy = e.turnos.find((x) => x.equipo === 1)!
     expect(deFoxy.responde).toBeNull()
@@ -180,8 +202,8 @@ describe('Davy Back Fight', () => {
   it('empate al final: desempate con arcos que no han salido; si no quedan, empate', () => {
     const t = preparar()
     t.empezar(false, [1])
-    t.a({ t: 'elegirArco', arcoId: 1 })
-    t.a({ t: 'elegirArco', arcoId: 2 })
+    t.elegir(1)
+    t.elegir(2)
     t.a({ t: 'resolver', acierto: true })
     t.a({ t: 'siguiente' })
     t.a({ t: 'resolver', acierto: true })
@@ -197,8 +219,8 @@ describe('Davy Back Fight', () => {
     const u = preparar(CSV, { ...DATOS, arcos: [...DATOS.arcos, mas(7, 'Syrup'), mas(8, 'Baratie')] })
     u.empezar(false, [1])
     const ronda = (a1: number, a2: number, r1: boolean, r2: boolean) => {
-      u.a({ t: 'elegirArco', arcoId: a1 })
-      u.a({ t: 'elegirArco', arcoId: a2 })
+      u.elegir(a1)
+      u.elegir(a2)
       u.a({ t: 'resolver', acierto: r1 })
       u.a({ t: 'siguiente' })
       u.a({ t: 'resolver', acierto: r2 })
@@ -219,8 +241,8 @@ describe('Davy Back Fight', () => {
   it('pregunta libre si el arco no tiene preguntas, y se marcan usadas al enseñarlas', () => {
     const t = preparar('arco,pregunta,respuesta\nRomance Dawn,¿Quién?,Shanks\nRomance Dawn,¿Qué?,Sombrero')
     t.empezar()
-    t.a({ t: 'elegirArco', arcoId: 1 })
-    t.a({ t: 'elegirArco', arcoId: 3 })
+    t.elegir(1)
+    t.elegir(3)
     let e = t.c()
     expect(e.turnos[1].p).toBeNull()
     const primera = e.turnos[0].p!.id
@@ -240,6 +262,9 @@ describe('Davy Back Fight', () => {
   it('reiniciar no rompe y una saga sin arcos no cuenta', () => {
     const t = preparar()
     expect(t.empezar(false, [999])).toBe(false)
+    expect(t.a({ t: 'empezar', equipos: [{ nombre: 'A', jugadores: [] }, { nombre: 'B', jugadores: [] }], rondas: [{ nombre: 'Juntas', arcos: [1, 4, 1] }], x2Azar: false })).toBe(true)
+    expect(t.c().sagas).toMatchObject([{ nombre: 'Juntas', arcos: [{ id: 1 }, { id: 4 }] }])
+    t.a({ t: 'terminar' })
     t.empezar()
     t.a({ t: 'terminar' })
     t.a({ t: 'nuevo' })

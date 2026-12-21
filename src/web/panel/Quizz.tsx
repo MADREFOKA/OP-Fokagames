@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { puntosDe, RONDAS } from '../../shared/juegos/escalera'
+import { EditarEscalera } from './EditarEscalera'
+import { ElegirMedio } from './Medios'
 import type { VistaQuizzControl } from '../../shared/juegos/quizz'
 import type { VistaControl } from '../../shared/protocolo'
 import { Campeones, EscaleraPanel, Empezar, pts } from './Escalera'
@@ -8,7 +10,8 @@ import { Preguntas } from './Preguntas'
 
 function Juego({ e, a }: { e: VistaQuizzControl; a: (x: unknown) => void }) {
   const p = e.p
-  const r = RONDAS[e.ronda - 1]
+  const rondas = e.rondas ?? RONDAS
+  const r = rondas[e.ronda - 1]
   // Atajos: M mostrar, V vale, F falla, espacio siguiente.
   useEffect(() => {
     const tecla = (ev: KeyboardEvent) => {
@@ -32,10 +35,10 @@ function Juego({ e, a }: { e: VistaQuizzControl; a: (x: unknown) => void }) {
       <header className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
         <h2 className="font-display text-2xl font-bold">{e.concursante}</h2>
         <span>
-          Ronda <strong>{e.ronda}</strong>/15 · en juego <strong className="text-berry">{pts(r.puntos)}</strong>
+          Ronda <strong>{e.ronda}</strong>/{rondas.length} · en juego <strong className="text-berry">{pts(r.puntos)}</strong>
         </span>
         <span className="text-sm text-niebla">Fallos: {e.fallos}</span>
-        <button className="boton ml-auto" onClick={() => confirm(`¿${e.concursante} se planta con ${pts(puntosDe(superadas))}?`) && a({ t: 'plantarse' })}>
+        <button className="boton ml-auto" onClick={() => confirm(`¿${e.concursante} se planta con ${pts(puntosDe(superadas, rondas))}?`) && a({ t: 'plantarse' })}>
           Plantarse
         </button>
       </header>
@@ -73,7 +76,7 @@ function Juego({ e, a }: { e: VistaQuizzControl; a: (x: unknown) => void }) {
               </>
             ) : (
               <button className="boton boton-principal text-lg" onClick={() => a({ t: 'siguiente' })}>
-                {e.acierto ? (e.ronda >= 15 ? '¡Final!' : 'Siguiente ronda') : 'Otra pregunta (misma ronda)'} <kbd className="text-xs opacity-70">Espacio</kbd>
+                {e.acierto ? (e.ronda >= rondas.length ? '¡Final!' : 'Siguiente ronda') : 'Otra pregunta (misma ronda)'} <kbd className="text-xs opacity-70">Espacio</kbd>
               </button>
             )}
             <button className={`boton ${e.verRespuesta ? 'ring-1 ring-berry' : ''}`} onClick={() => a({ t: 'verRespuesta', ver: !e.verRespuesta })}>
@@ -130,9 +133,24 @@ export function PanelQuizz({ v, enviar }: { v: VistaControl; enviar: Enviar }) {
         )}
         <Campeones lista={e.campeones} visible={e.verCampeones} accion={a} />
         <Preguntas v={v} enviar={enviar} solo="quizz" />
+        <details className="panel p-5">
+          <summary className="cursor-pointer font-display text-xl font-bold">Ajustes</summary>
+          <div className="mt-4 space-y-6">
+            <EditarEscalera rondas={e.rondas ?? RONDAS} bloqueada={enPartida} onGuardar={(rondas) => a({ t: 'ajustes', rondas })} />
+            <div className="space-y-2">
+              <span className="etiqueta">Sonidos</span>
+              {(['bien', 'mal'] as const).map((k) => (
+                <div key={k} className="flex flex-wrap items-center gap-3">
+                  <span className="w-20 font-semibold">{k === 'bien' ? 'Acierto' : 'Fallo'}</span>
+                  <ElegirMedio tipo="sonido" etiqueta={k === 'bien' ? 'Sonido de acierto' : 'Sonido de fallo'} valor={e.sonidos?.[k] ?? ''} defecto={`app:sonidos/${k}.wav`} medios={v.sistema.medios.archivos} enviar={enviar} onCambio={(s) => a({ t: 'ajustes', sonidos: { [k]: s } })} />
+                </div>
+              ))}
+            </div>
+          </div>
+        </details>
       </div>
       <aside className="panel h-fit p-3">
-        <EscaleraPanel ronda={enPartida ? e.ronda : 0} />
+        <EscaleraPanel ronda={enPartida ? e.ronda : 0} rondas={e.rondas ?? RONDAS} />
       </aside>
     </div>
   )
