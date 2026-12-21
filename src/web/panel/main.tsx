@@ -1,6 +1,7 @@
 import '../comun/estilos.css'
 import { StrictMode, useEffect, useState, type ButtonHTMLAttributes } from 'react'
 import { createRoot } from 'react-dom/client'
+import { PanelAdivina, PanelImpostor } from './Moviles'
 import type { VistaControl } from '../../shared/protocolo'
 import { guardarPin, useConexion, type EstadoConexion } from '../comun/conexion'
 import { Inicio } from './Inicio'
@@ -8,6 +9,7 @@ import { PanelChat } from './Chat'
 import { PanelFichas } from './Fichas'
 import { PanelPulsador } from './Pulsador'
 import { PanelDbf } from './Dbf'
+import { PanelTop8, PanelTopLibre } from './Tops'
 import { PanelPasapalabra } from './Pasapalabra'
 import { PanelQuizz } from './Quizz'
 import { PanelYonkoncurso } from './Yonkoncurso'
@@ -168,6 +170,10 @@ function Contenido({ v, estado, enviar }: { v: VistaControl; estado: EstadoConex
               {v.juego === 'quizz' && <PanelQuizz v={v} enviar={enviar} />}
               {v.juego === 'pasapalabra' && <PanelPasapalabra v={v} enviar={enviar} />}
               {v.juego === 'davybackfight' && <PanelDbf v={v} enviar={enviar} />}
+              {v.juego === 'top8' && <PanelTop8 v={v} enviar={enviar} />}
+              {v.juego === 'toplibre' && <PanelTopLibre v={v} enviar={enviar} />}
+              {v.juego === 'impostor' && <PanelImpostor v={v} enviar={enviar} />}
+              {v.juego === 'adivina' && <PanelAdivina v={v} enviar={enviar} />}
             </>
           )}
         </main>

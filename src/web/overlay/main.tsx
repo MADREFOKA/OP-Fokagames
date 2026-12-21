@@ -2,6 +2,9 @@ import '../comun/estilos.css'
 import './overlay.css'
 import { StrictMode, useEffect, useRef, useState, type ReactNode } from 'react'
 import { createRoot } from 'react-dom/client'
+import { OverlayAdivina, OverlayImpostor } from './Sala'
+import type { VistaImpostorPublica } from '../../shared/juegos/impostor'
+import type { VistaAdivinaPublica } from '../../shared/juegos/adivina'
 import type { VistaFichas } from '../../shared/juegos/fichas'
 import type { VistaVotacionPublica } from '../../shared/juegos/votacion'
 import { OverlayVotacion } from './Votacion'
@@ -11,6 +14,8 @@ import { useConexion } from '../comun/conexion'
 import { OverlayQuizz, OverlayYonkoncurso } from './Concurso'
 import { OverlayPasapalabra } from './Pasapalabra'
 import { OverlayDbf } from './Dbf'
+import { OverlayTop8, OverlayTopLibre } from './Tops'
+import type { VistaTop8Publica, VistaTopLibrePublica } from '../../shared/juegos/tops'
 import type { VistaDbfPublica } from '../../shared/juegos/dbf'
 import type { VistaPasaPublica } from '../../shared/juegos/pasapalabra'
 import type { VistaYonkoPublica } from '../../shared/juegos/yonkoncurso'
@@ -151,6 +156,10 @@ function Overlay() {
       {vista.juego === 'quizz' && vista.publica ? <OverlayQuizz v={vista.publica as VistaQuizzPublica} /> : null}
       {vista.juego === 'pasapalabra' && vista.publica ? <OverlayPasapalabra v={vista.publica as VistaPasaPublica} /> : null}
       {vista.juego === 'davybackfight' && vista.publica ? <OverlayDbf v={vista.publica as VistaDbfPublica} /> : null}
+      {vista.juego === 'top8' && vista.publica ? <OverlayTop8 v={vista.publica as VistaTop8Publica} /> : null}
+      {vista.juego === 'toplibre' && vista.publica ? <OverlayTopLibre v={vista.publica as VistaTopLibrePublica} /> : null}
+      {vista.juego === 'impostor' && vista.publica ? <OverlayImpostor v={vista.publica as VistaImpostorPublica} /> : null}
+      {vista.juego === 'adivina' && vista.publica ? <OverlayAdivina v={vista.publica as VistaAdivinaPublica} /> : null}
     </Lienzo>
   )
 }

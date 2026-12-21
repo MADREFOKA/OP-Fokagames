@@ -3,6 +3,9 @@ import { StrictMode, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import { limpiarNombre } from '../../shared/sala'
 import type { VistaPulsadorJugador } from '../../shared/juegos/pulsador'
+import { Adivina, Impostor } from './Cartas'
+import type { VistaImpostorJugador } from '../../shared/juegos/impostor'
+import type { VistaAdivinaJugador } from '../../shared/juegos/adivina'
 import { guardarNombre, nombreGuardado, parametros, useJugador, type EstadoJugador } from './conexion'
 
 const TEXTO: Record<EstadoJugador, string> = {
@@ -90,6 +93,10 @@ function Sala({ nombre, cambiarNombre }: { nombre: string; cambiarNombre: () => 
           </p>
         ) : vista.juego === 'pulsador' && vista.privada ? (
           <Pulsador v={vista.privada as VistaPulsadorJugador} jugar={jugar} />
+        ) : vista.juego === 'impostor' && vista.privada ? (
+          <Impostor v={vista.privada as VistaImpostorJugador} jugar={jugar} />
+        ) : vista.juego === 'adivina' && vista.privada ? (
+          <Adivina v={vista.privada as VistaAdivinaJugador} jugar={jugar} />
         ) : (
           <div className="space-y-2">
             <p className="font-display text-2xl font-bold">Estás dentro</p>

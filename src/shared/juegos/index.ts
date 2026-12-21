@@ -5,11 +5,14 @@ import { pulsador } from './pulsador'
 import { dbf } from './dbf'
 import { pasapalabra } from './pasapalabra'
 import { quizz } from './quizz'
+import { top8, topLibre } from './tops'
 import { yonkoncurso } from './yonkoncurso'
 import { votacion } from './votacion'
+import { impostor } from './impostor'
+import { adivina } from './adivina'
 
 /** Juegos ya hechos. */
-export const MODULOS: ModuloJuego[] = [fichas, votacion, pulsador, yonkoncurso, quizz, pasapalabra, dbf]
+export const MODULOS: ModuloJuego[] = [fichas, votacion, pulsador, yonkoncurso, quizz, pasapalabra, dbf, top8, topLibre, impostor, adivina]
 
 /** Los que llegan en las siguientes fases (se ven en el panel como «próximamente»). */
 const PROXIMOS: Omit<InfoJuego, 'disponible'>[] = [

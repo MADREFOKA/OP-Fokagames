@@ -1,7 +1,7 @@
 {
   "name": "op-fokagames",
   "productName": "OP-Fokagames",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Juegos de One Piece para directos y podcasts: panel, overlay para OBS, tablet y móviles.",
   "author": "Madrefoka",
   "license": "MIT",
@@ -33,6 +33,7 @@
     "@vitejs/plugin-react": "^6.3.1",
     "electron": "^45.8.2",
     "electron-builder": "^26.18.0",
+    "electron-updater": "^6.8.11",
     "esbuild": "^0.28.2",
     "peer": "^1.0.2",
     "peerjs": "^1.5.5",
@@ -89,7 +90,8 @@
       {
         "provider": "github",
         "owner": "MADREFOKA",
-        "repo": "OP-Fokagames"
+        "repo": "OP-Fokagames",
+        "releaseType": "release"
       }
     ]
   }
