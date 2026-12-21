@@ -108,7 +108,7 @@ export function cajasDe(d: Diseno, juego: string): Record<string, Elemento> {
   return r
 }
 
-const el = (id: string, nombre: string, x: number, y: number, w: number, h: number, ancla: Ancla = 'arriba', visible = true): Elemento => ({ id, nombre, x, y, w, h, ancla, escala: 1, visible })
+const el = (id: string, nombre: string, x: number, y: number, w: number, h: number, ancla: Ancla = 'arriba', visible = true, escala = 1): Elemento => ({ id, nombre, x, y, w, h, ancla, escala, visible })
 /** Centrado en horizontal. */
 const cx = (w: number) => Math.round((1920 - w) / 2)
 
@@ -117,38 +117,45 @@ export const ELEMENTOS: Record<string, Elemento[]> = {
   fichas: [el('ficha', 'Ficha', 64, 1016, 760, 300, 'abajo'), el('rotulo', 'Rótulo', 920, 1016, 936, 90, 'abajo')],
   votacion: [el('votacion', 'Votación', 1136, 64, 720, 460), el('sorteo', 'Sorteo', cx(900), 1016, 900, 160, 'abajo')],
   pulsador: [el('pulsador', 'Pulsador', cx(860), 1016, 860, 200, 'abajo')],
+  // Colocación de serie: la que dejó puesta Madrefoka en el editor.
   yonkoncurso: [
-    el('pregunta', 'Pregunta y respuestas', cx(1060), 1048, 1060, 330, 'abajo'),
-    el('comodines', 'Comodines', 1388, 40, 512, 100),
-    el('voto', 'Voto del chat', 1686, 540, 210, 260, 'centro'),
-    el('llamada', 'Llamada', 24, 540, 180, 200, 'centro'),
-    el('sacrificio', 'Sacrificio', cx(370), 420, 370, 230, 'centro'),
-    el('ruleta', 'Ruleta', cx(360), 260, 360, 240, 'centro'),
-    el('explicacion', 'Explicación de la respuesta', 40, 60, 560, 420),
-    el('final', 'Resultado final', cx(900), 540, 900, 360, 'centro'),
-    el('campeones', 'Campeones', cx(900), 540, 900, 600, 'centro'),
-    el('escalera', 'Escalera de puntos', 1580, 160, 300, 640, 'arriba', false),
+    el('pregunta', 'Pregunta y respuestas', 430, 1060, 1060, 330, 'abajo'),
+    el('comodines', 'Comodines', 1390, 10, 512, 100),
+    el('voto', 'Voto del chat', 780, 430, 210, 260, 'centro', true, 1.8),
+    el('llamada', 'Llamada', 870, 570, 180, 200, 'centro', true, 1.05),
+    el('sacrificio', 'Sacrificio', 775, 430, 370, 230, 'centro'),
+    el('ruleta', 'Ruleta', 780, 410, 360, 240, 'centro'),
+    el('explicacion', 'Explicación de la respuesta', 680, 210, 560, 420),
+    el('final', 'Resultado final', 510, 430, 900, 360, 'centro'),
+    el('campeones', 'Campeones', 535, 410, 900, 600, 'centro', true, 0.95),
+    el('escalera', 'Escalera de puntos', 1700, 140, 300, 640, 'arriba', false, 0.75),
   ],
   quizz: [
-    el('pregunta', 'Pregunta', cx(1060), 1048, 1060, 260, 'abajo'),
-    el('explicacion', 'Explicación de la respuesta', 40, 60, 560, 420),
-    el('final', 'Resultado final', cx(900), 540, 900, 360, 'centro'),
-    el('campeones', 'Campeones', cx(900), 540, 900, 600, 'centro'),
+    el('pregunta', 'Pregunta', 430, 1048, 1060, 260, 'abajo'),
+    el('explicacion', 'Explicación de la respuesta', 580, 230, 560, 420, 'arriba', true, 1.18),
+    el('final', 'Resultado final', 510, 520, 900, 360, 'centro'),
+    el('campeones', 'Campeones', 510, 450, 900, 600, 'centro'),
     el('escalera', 'Escalera de puntos', 1580, 160, 300, 640, 'arriba', false),
   ],
   pasapalabra: [
-    el('rosco', 'Rosco', 40, 1040, 530, 530, 'abajo'),
-    el('pregunta', 'Pregunta', 640, 1040, 1240, 200, 'abajo'),
-    el('turno', 'Cambio de turno', 640, 1040, 1240, 200, 'abajo'),
-    el('jugadores', 'Concursantes', 40, 40, 1100, 80),
-    el('resultado', 'Resultado', cx(1000), 540, 1000, 420, 'centro'),
+    el('rosco', 'Rosco', 30, 1030, 530, 530, 'abajo', true, 0.69),
+    el('pregunta', 'Pregunta', 470, 1020, 1240, 200, 'abajo'),
+    el('turno', 'Cambio de turno', 480, 1010, 1240, 200, 'abajo'),
+    el('jugadores', 'Concursantes', 427, 30, 1100, 80, 'arriba', true, 0.97),
+    el('resultado', 'Resultado', 605, 620, 1000, 420, 'centro', true, 0.71),
   ],
   davybackfight: [
-    el('marcador', 'Marcador', cx(1300), 32, 1300, 110),
-    el('arcos', 'Elección de arcos', cx(1760), 1040, 1760, 260, 'abajo'),
-    el('pregunta', 'Pregunta', cx(1500), 1040, 1500, 330, 'abajo'),
-    el('resumen', 'Resumen de la saga', cx(1000), 1040, 1000, 220, 'abajo'),
-    el('ganador', 'Ganador', cx(1100), 540, 1100, 360, 'centro'),
-    el('aviso', 'Aviso de comodín o tarjeta', cx(1200), 300, 1200, 140, 'centro'),
+    el('marcador', 'Marcador', 310, 32, 1300, 110),
+    el('arcos', 'Elección de arcos', 80, 1040, 1760, 260, 'abajo'),
+    el('pregunta', 'Pregunta', 210, 1050, 1500, 330, 'abajo'),
+    el('resumen', 'Resumen de la saga', 460, 1010, 1000, 220, 'abajo'),
+    el('ganador', 'Ganador', 410, 490, 1100, 360, 'centro'),
+    el('aviso', 'Aviso de comodín o tarjeta', 360, 240, 1200, 140, 'centro'),
   ],
+  top8: [
+    el('titulo', 'Título', cx(1200), 30, 1200, 90),
+    el('actual', 'Personaje que sale', cx(380), 430, 380, 560, 'centro'),
+    el('salidos', 'Los que ya han salido', cx(1760), 1050, 1760, 230, 'abajo'),
+  ],
+  toplibre: [el('ranking', 'Ranking', cx(700), 540, 700, 760, 'centro')],
 }
