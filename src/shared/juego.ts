@@ -19,7 +19,10 @@ export type Contexto = {
  * Lo que un juego pide hacer fuera de él al cambiar de estado (los juegos son puros y no tocan nada):
  * marcar preguntas como usadas, un timeout en el chat, un mensaje en el chat.
  */
-export type Efecto = { t: 'usadas'; ids: string[] } | { t: 'chat'; a: Extract<AccionChat, { t: 'timeout' } | { t: 'decir' }> }
+export type Efecto =
+  | { t: 'usadas'; ids: string[] }
+  | { t: 'chat'; a: Extract<AccionChat, { t: 'timeout' } | { t: 'decir' }> }
+  | { t: 'historial'; titulo: string; detalle?: string }
 
 export type ModuloJuego<E = unknown, A = unknown> = {
   id: string
@@ -42,6 +45,8 @@ export type ModuloJuego<E = unknown, A = unknown> = {
   }
   /** Opcional: efectos de pasar de `antes` a `despues`. */
   efectos?: (antes: E, despues: E, ctx: Contexto) => Efecto[]
+  /** Opcional: si este cambio termina una partida, qué se apunta en el historial. */
+  historial?: (antes: E, despues: E, ctx: Contexto) => { titulo: string; detalle?: string } | null
   /** Opcional: qué se conserva al reiniciar el juego (p. ej. el ranking de campeones). Por defecto, nada. */
   reiniciar?: (e: E) => E
   /** Opcional: cuándo cambia sola la vista (fin de una cuenta atrás), para avisar a las pantallas a tiempo. */

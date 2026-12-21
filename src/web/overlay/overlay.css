@@ -122,3 +122,8 @@
 .ov-asa { position: absolute; right: -14px; bottom: -14px; width: 26px; height: 26px; border-radius: 6px; background: #38bdf8; cursor: nwse-resize; box-shadow: 0 2px 8px rgb(0 0 0 / 0.5); }
 .ov-nombre-caja { position: absolute; left: 0; top: -34px; padding: 2px 10px; border-radius: 6px; background: #38bdf8; color: #04121c; font: 700 18px "Barlow", sans-serif; white-space: nowrap; }
 .ov-guia { position: absolute; background: #f472b6; pointer-events: none; }
+
+@layer components {
+  .ov-eq { transform-origin: bottom; animation: ov-eq 1s ease-in-out infinite; }
+  @keyframes ov-eq { 0%, 100% { transform: scaleY(0.4); } 50% { transform: scaleY(1); } }
+}

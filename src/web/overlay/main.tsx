@@ -3,6 +3,8 @@ import './overlay.css'
 import { StrictMode, useEffect, useRef, useState, type ReactNode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { OverlayAdivina, OverlayImpostor } from './Sala'
+import { OverlayOpening } from './Opening'
+import type { VistaOpeningPublica } from '../../shared/juegos/opening'
 import type { VistaImpostorPublica } from '../../shared/juegos/impostor'
 import type { VistaAdivinaPublica } from '../../shared/juegos/adivina'
 import type { VistaFichas } from '../../shared/juegos/fichas'
@@ -159,6 +161,7 @@ function Overlay() {
       {vista.juego === 'top8' && vista.publica ? <OverlayTop8 v={vista.publica as VistaTop8Publica} /> : null}
       {vista.juego === 'toplibre' && vista.publica ? <OverlayTopLibre v={vista.publica as VistaTopLibrePublica} /> : null}
       {vista.juego === 'impostor' && vista.publica ? <OverlayImpostor v={vista.publica as VistaImpostorPublica} /> : null}
+      {vista.juego === 'opening' && vista.publica ? <OverlayOpening v={vista.publica as VistaOpeningPublica} /> : null}
       {vista.juego === 'adivina' && vista.publica ? <OverlayAdivina v={vista.publica as VistaAdivinaPublica} /> : null}
     </Lienzo>
   )

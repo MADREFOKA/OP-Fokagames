@@ -1,0 +1,37 @@
+/**
+ * Notas de versión: se ven en la app (Inicio → pulsar la versión) y son las notas de cada release de GitHub
+ * (`scripts/notas.mjs`). La más nueva, primero. Al subir `version` en package.json hay que añadir su entrada.
+ */
+export type Nota = { version: string; fecha: string; cambios: string[] }
+
+export const NOTAS: Nota[] = [
+  {
+    version: '0.3.0',
+    fecha: '2026-12-21',
+    cambios: [
+      'Nuevo juego: Adivina el opening. Lista de openings con imagen y audio (de Medios o YouTube); suena en el PC o dentro de OBS; acierto, rendición y fallo; el chat puede adivinar escribiendo el nombre y lleva un ranking.',
+      'Atajos de teclado: teclas para las acciones de cada juego que funcionan aunque estés en OBS, y enlaces para el Stream Deck.',
+      'Copia de seguridad: descarga en un .zip las preguntas, medios, diseño de OBS, campeones, openings, historial y atajos, y recupérala en otro PC.',
+      'Historial: cada partida terminada queda apuntada en Inicio (quién ganó y cuándo).',
+      'Notas de versión: pulsa la versión en Inicio para verlas.',
+    ],
+  },
+  {
+    version: '0.2.0',
+    fecha: '2026-12-21',
+    cambios: [
+      'Nuevo juego: El impostor, con cartas privadas y votación en el móvil.',
+      'Nuevo juego: Adivina el personaje. Cada móvil ve los personajes de los demás, menos el suyo.',
+      'Top 8 a ciegas y Top libre.',
+      'Buscar actualización desde la app, sin descargar el instalador.',
+      'Inicio pasa a ser la página de ajustes.',
+    ],
+  },
+  {
+    version: '0.1.0',
+    fecha: '2026-12-21',
+    cambios: [
+      'Primera versión: panel, tablet, overlay de OBS, chat de Twitch y Kick, móviles, Yonkoncurso, Quizz, Pasapalabra, Davy Back Fight y diseño de OBS.',
+    ],
+  },
+]

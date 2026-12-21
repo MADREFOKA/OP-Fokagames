@@ -163,6 +163,10 @@ export const ELEMENTOS: Record<string, Elemento[]> = {
     el('jugadores', 'Jugadores', cx(1700), 1040, 1700, 150, 'abajo'),
     el('resultado', 'Resultado de la votación', cx(1000), 470, 1000, 300, 'centro'),
   ],
+  opening: [
+    el('caja', 'Opening (??? y solución)', cx(720), 1040, 720, 150, 'abajo'),
+    el('ranking', 'Ranking del chat', 1560, 40, 330, 400),
+  ],
   adivina: [
     el('jugadores', 'Jugadores y personajes', cx(1800), 1040, 1800, 330, 'abajo'),
     el('fin', 'Final', cx(900), 480, 900, 500, 'centro'),

@@ -3,14 +3,15 @@ import { useState } from 'react'
 import { pinGuardado } from '../comun/conexion'
 import type { Enviar } from './main'
 
-export type TipoMedio = 'imagen' | 'anim' | 'sonido'
+export type TipoMedio = 'imagen' | 'anim' | 'sonido' | 'audio'
 
 const EXT: Record<TipoMedio, RegExp> = {
   imagen: /\.(png|jpe?g|gif|webp|avif|svg)$/i,
   anim: /\.(png|jpe?g|gif|webp|avif|svg|webm|mp4)$/i,
   sonido: /\.(wav|mp3|ogg|m4a)$/i,
+  audio: /\.(wav|mp3|ogg|m4a|webm|mp4)$/i,
 }
-const ACEPTA: Record<TipoMedio, string> = { imagen: 'image/*', anim: 'image/*,video/webm,video/mp4', sonido: 'audio/*' }
+const ACEPTA: Record<TipoMedio, string> = { imagen: 'image/*', anim: 'image/*,video/webm,video/mp4', sonido: 'audio/*', audio: 'audio/*,video/mp4,video/webm' }
 
 /** Ruta para ver o escuchar un medio desde el panel. */
 export const urlMedio = (s: string) => (/^https?:\/\//i.test(s) ? s : s.startsWith('app:') ? `/${s.slice(4)}` : `/medios/${encodeURIComponent(s)}`)

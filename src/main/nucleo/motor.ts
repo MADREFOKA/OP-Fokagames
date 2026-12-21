@@ -44,9 +44,6 @@ export class Motor {
   constructor(private o: OpcionesMotor) {
     this.modulos = new Map(o.modulos.map((m) => [m.id, m]))
     const g = o.guardado ?? {}
-    const juegos: Record<string, unknown> = {}
-    for (const [id, e] of Object.entries(g.juegos ?? {})) if (this.modulos.has(id)) juegos[id] = e
-    const juego = g.juego && this.modulos.has(g.juego) ? g.juego : null
     // La sala se recuerda (mismo código y jugadores), pero al abrir la app nadie está conectado.
     const s = g.sala
     const sala: EstadoSala = {
@@ -54,7 +51,20 @@ export class Motor {
       codigo: typeof s?.codigo === 'string' && s.codigo.length === 4 ? s.codigo : nuevoCodigo(o.azar),
       jugadores: Array.isArray(s?.jugadores) ? s!.jugadores.slice(0, MAX_JUGADORES).map((j) => ({ ...j, conectado: false })) : [],
     }
-    this.estado = { juego, juegos, sala, diseno: limpiarDiseno(g.diseno), prueba: null }
+    this.estado = { ...this.leer(g), sala }
+  }
+
+  private leer(g: Partial<EstadoApp>): Omit<EstadoApp, 'sala'> {
+    const juegos: Record<string, unknown> = {}
+    for (const [id, e] of Object.entries(g.juegos ?? {})) if (this.modulos.has(id)) juegos[id] = e
+    const juego = g.juego && this.modulos.has(g.juego) ? g.juego : null
+    return { juego, juegos, diseno: limpiarDiseno(g.diseno), prueba: null }
+  }
+
+  /** Recupera juegos y diseño de una copia de seguridad (la sala de ahora se queda como está). */
+  restaurar(g: Partial<EstadoApp>) {
+    this.estado = { ...this.leer({ ...g, juego: null }), sala: this.estado.sala }
+    this.avisar()
   }
 
   private ctx(): Contexto {
@@ -71,10 +81,12 @@ export class Motor {
   private poner(id: string, antes: unknown, despues: unknown, ctx: Contexto) {
     this.estado = { ...this.estado, juegos: { ...this.estado.juegos, [id]: despues } }
     const m = this.modulos.get(id)!
-    if (m.efectos && this.o.efectos) {
+    if ((m.efectos || m.historial) && this.o.efectos) {
       let ef: Efecto[] = []
       try {
-        ef = m.efectos(antes, despues, ctx)
+        ef = m.efectos?.(antes, despues, ctx) ?? []
+        const h = m.historial?.(antes, despues, ctx)
+        if (h) ef = [...ef, { t: 'historial', titulo: h.titulo, ...(h.detalle ? { detalle: h.detalle } : {}) }]
       } catch (err) {
         console.error(`[motor] ${id} falló al calcular efectos:`, err)
       }

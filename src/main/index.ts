@@ -1,5 +1,5 @@
 /** Proceso principal de Electron: arranca el núcleo y abre el panel (que se carga desde el servidor local). */
-import { app, BrowserWindow, net, safeStorage, shell } from 'electron'
+import { app, BrowserWindow, globalShortcut, net, safeStorage, shell } from 'electron'
 import { mkdirSync, renameSync, writeFileSync } from 'node:fs'
 import { dirname } from 'node:path'
 import { cofreCifrado, cofreSinCifrar } from './chat/cofre'
@@ -40,6 +40,19 @@ app.whenReady().then(async () => {
       dirUsuario: join(app.getPath('documents'), 'OP-Fokagames'),
       abrirCarpeta: (ruta) => void shell.openPath(ruta),
       actualizador: crearActualizador(),
+      // Atajos que funcionan aunque la ventana activa sea OBS (también los que manda el Stream Deck como teclas).
+      teclas: (mapa, alPulsar) => {
+        globalShortcut.unregisterAll()
+        const fallidas: string[] = []
+        for (const [id, tecla] of Object.entries(mapa)) {
+          try {
+            if (!globalShortcut.register(tecla, () => alPulsar(id))) fallidas.push(id)
+          } catch {
+            fallidas.push(id)
+          }
+        }
+        return fallidas
+      },
     })
   } catch (e) {
     const { dialog } = await import('electron')
@@ -77,3 +90,4 @@ app.whenReady().then(async () => {
 
 app.on('window-all-closed', () => app.quit())
 app.on('before-quit', () => nucleo?.cerrar())
+app.on('will-quit', () => globalShortcut.unregisterAll())
