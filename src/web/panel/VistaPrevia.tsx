@@ -12,12 +12,12 @@ export function VistaPrevia() {
     return () => ro.disconnect()
   }, [])
   return (
-    <section className="panel sticky top-4 space-y-2 p-3">
-      <h2 className="etiqueta">En OBS ahora</h2>
+    <section className="sticky top-[4.25rem] space-y-2">
+      <h2 className="font-display text-lg font-semibold">Salida de OBS</h2>
       <div
         ref={caja}
-        className="relative aspect-video overflow-hidden rounded-lg"
-        style={{ background: 'repeating-conic-gradient(#1b2250 0 25%, #222a5e 0 50%) 0 0 / 24px 24px' }}
+        className="relative aspect-video overflow-hidden rounded-lg border border-filo"
+        style={{ background: 'repeating-conic-gradient(#151c29 0 25%, #1b2332 0 50%) 0 0 / 20px 20px' }}
       >
         <iframe
           title="Vista previa del overlay"

@@ -1,3 +1,4 @@
+import { limpiarPerfil, limpiarPrimeraVez, type Perfil, type PrimeraVez } from '../../shared/perfil'
 /**
  * Motor de juego: guarda el estado de todos los juegos y aplica las acciones. Es la única fuente de verdad;
  * las pantallas solo reciben vistas. No sabe nada de red ni de Electron.
@@ -16,6 +17,8 @@ export type EstadoApp = {
   juegos: Record<string, unknown>
   sala: EstadoSala
   diseno: Diseno
+  perfil: Perfil
+  primeraVez: PrimeraVez
   /** Para escuchar o ver en OBS un sonido o animación desde el panel. */
   prueba?: { src: string; n: number } | null
 }
@@ -58,7 +61,7 @@ export class Motor {
     const juegos: Record<string, unknown> = {}
     for (const [id, e] of Object.entries(g.juegos ?? {})) if (this.modulos.has(id)) juegos[id] = e
     const juego = g.juego && this.modulos.has(g.juego) ? g.juego : null
-    return { juego, juegos, diseno: limpiarDiseno(g.diseno), prueba: null }
+    return { juego, juegos, diseno: limpiarDiseno(g.diseno), perfil: limpiarPerfil(g.perfil), primeraVez: limpiarPrimeraVez(g.primeraVez), prueba: null }
   }
 
   /** Recupera juegos y diseño de una copia de seguridad (la sala de ahora se queda como está). */
@@ -184,6 +187,18 @@ export class Motor {
       case 'salaAbrir':
         this.abrirSala(!!a.abierta)
         return true
+      case 'perfil': {
+        const perfil = limpiarPerfil(a.perfil, this.estado.perfil)
+        // El color del perfil es también el acento de OBS, si se pide.
+        const diseno = a.colorObs && perfil.color !== this.estado.diseno.tema.acento ? { ...this.estado.diseno, tema: limpiarTema({ acento: perfil.color }, this.estado.diseno.tema) } : this.estado.diseno
+        this.estado = { ...this.estado, perfil, diseno }
+        this.avisar()
+        return true
+      }
+      case 'primeraVez':
+        this.estado = { ...this.estado, primeraVez: limpiarPrimeraVez({ ...this.estado.primeraVez, ...(a.hecho ?? {}) }) }
+        this.avisar()
+        return true
       case 'disenoTema':
         this.ponerDiseno({ ...this.estado.diseno, tema: a.base ? limpiarTema(a.tema, TEMA_DEFECTO) : limpiarTema(a.tema, this.estado.diseno.tema) })
         return true
@@ -306,6 +321,7 @@ export class Motor {
       yo: { id: yo.id, nombre: yo.nombre },
       juego,
       nombreJuego: m?.nombre ?? null,
+      perfil: this.estado.perfil,
       privada: m?.jugador ? m.jugador.vista(this.estadoDe(juego!), id, this.ctx()) : null,
     }
   }
@@ -314,7 +330,7 @@ export class Motor {
     const ctx = this.ctx()
     const control: Record<string, unknown> = {}
     for (const [id, e] of Object.entries(this.estado.juegos)) control[id] = this.modulos.get(id)!.control(e, ctx)
-    return { rol: 'control', ahora: ctx.ahora, juego: this.estado.juego, juegos: CATALOGO, control, sistema, sala: this.estado.sala, diseno: this.estado.diseno }
+    return { rol: 'control', ahora: ctx.ahora, juego: this.estado.juego, juegos: CATALOGO, control, sistema, sala: this.estado.sala, diseno: this.estado.diseno, perfil: this.estado.perfil, primeraVez: this.estado.primeraVez }
   }
 
   vistaPublica(): VistaPublica {

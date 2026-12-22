@@ -26,6 +26,8 @@ export type VistaJugador = {
   yo: { id: string; nombre: string }
   juego: string | null
   nombreJuego: string | null
+  /** Nombre, logo y color del streamer. */
+  perfil?: import('./perfil').Perfil
   /** La vista privada del juego activo para este jugador (null si el juego no usa móviles). */
   privada: unknown
 }

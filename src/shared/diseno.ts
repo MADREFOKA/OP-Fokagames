@@ -167,6 +167,23 @@ export const ELEMENTOS: Record<string, Elemento[]> = {
     el('caja', 'Opening (??? y solución)', cx(720), 1040, 720, 150, 'abajo'),
     el('ranking', 'Ranking del chat', 1560, 40, 330, 400),
   ],
+  draft: [
+    el('equipos', 'Tripulaciones', cx(1840), 1050, 1840, 330, 'abajo'),
+    el('fichaje', 'Último fichaje', cx(700), 430, 700, 260, 'centro'),
+    el('votos', 'Votación del chat', cx(900), 300, 900, 300, 'centro'),
+  ],
+  odle: [
+    el('tabla', 'Intentos', cx(1500), 1050, 1500, 560, 'abajo'),
+    el('pistas', 'Pistas y solución', cx(900), 40, 900, 140),
+  ],
+  linea: [
+    el('linea', 'Línea temporal', cx(1700), 1040, 1700, 330, 'abajo'),
+    el('ranking', 'Puntos', 1560, 40, 330, 400),
+  ],
+  recompensa: [
+    el('cartel', 'Cartel de Se busca', 1450, 60, 420, 600),
+    el('apuestas', 'Apuestas y resultado', cx(900), 1040, 900, 300, 'abajo'),
+  ],
   adivina: [
     el('jugadores', 'Jugadores y personajes', cx(1800), 1040, 1800, 330, 'abajo'),
     el('fin', 'Final', cx(900), 480, 900, 500, 'centro'),

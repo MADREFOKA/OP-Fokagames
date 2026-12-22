@@ -100,7 +100,7 @@ function Lienzo({ juego, elegida, setElegida, diseno, enviar }: { juego: string;
     <div
       ref={caja}
       className="relative aspect-video overflow-hidden rounded-lg ring-1 ring-white/10"
-      style={{ background: 'repeating-conic-gradient(#1b2250 0 25%, #222a5e 0 50%) 0 0 / 24px 24px' }}
+      style={{ background: 'repeating-conic-gradient(#151c29 0 25%, #1b2332 0 50%) 0 0 / 24px 24px' }}
     >
       <iframe
         ref={marco}

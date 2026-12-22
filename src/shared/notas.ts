@@ -6,6 +6,31 @@ export type Nota = { version: string; fecha: string; cambios: string[] }
 
 export const NOTAS: Nota[] = [
   {
+    version: '0.5.0',
+    fecha: '2026-12-22',
+    cambios: [
+      'Nuevo juego: Draft de tripulación. Los invitados fichan personajes por turnos (en serpiente) para cada puesto de su tripulación y el chat vota la mejor.',
+      'Nuevo juego: Kaizokuodle en directo. El chat escribe personajes para adivinar el secreto y cada intento sale en OBS con sus pistas de colores y flechas.',
+      'Nuevo juego: Ordena la línea temporal. Personajes, arcos o islas que cada jugador ordena en el móvil por su primera aparición.',
+      'Nuevo juego: ¿Cuánto vale su recompensa? Cartel de Se busca; los móviles y el chat apuestan la cifra y gana quien más se acerque (sin pasarse, si quieres).',
+      'Perfil del streamer: tu nombre, logo, color y canales en el panel y en la página de los móviles.',
+      'Casilla «Presentador juega» en El impostor, Adivina el personaje, Kaizokuodle, Ordena la línea temporal y ¿Cuánto vale su recompensa?: el panel deja de enseñar lo secreto, pero puedes repartir, cambiar y revelar igual.',
+      'Adivina el personaje: los personajes ocultos quedan en una lista fija debajo, con su botón «Mostrar», en vez de aparecer y desaparecer.',
+      'Asistente de la primera vez (canal, OBS, qué juegos te interesan y tablet) y tutorial del panel. Se pueden volver a abrir desde Inicio → App.',
+    ],
+  },
+  {
+    version: '0.4.0',
+    fecha: '2026-12-22',
+    cambios: [
+      'Panel con diseño nuevo, más limpio y de aplicación de escritorio: colores planos, la misma letra que el overlay de OBS y el menú agrupado por tipo de juego.',
+      'Arriba, pilotos de estado: OBS en rojo cuando está conectado (como el piloto de «en directo»), chat y tablets.',
+      'Inicio es una sola lista de ajustes con accesos directos a cada sección.',
+      'El QR, la dirección y el PIN tapados ocupan justo su recuadro, con un botón «Mostrar».',
+      'El editor de «Diseño de OBS» ya no cuenta como un OBS conectado.',
+    ],
+  },
+  {
     version: '0.3.2',
     fecha: '2026-12-22',
     cambios: ['En Inicio también salen tapados la dirección de la tablet, su QR y el PIN: se ven al pulsar encima y se tapan al volver a pulsar.'],
