@@ -119,7 +119,6 @@ export function Impostor({ v, jugar }: { v: VistaImpostorJugador; jugar: (a: unk
 }
 
 export function Adivina({ v, jugar }: { v: VistaAdivinaJugador; jugar: (a: unknown) => void }) {
-  const [verOcultos, setVerOcultos] = useState(false)
   if (v.fase === 'lobby' || !v.enPartida)
     return (
       <div className="space-y-2">
@@ -154,25 +153,37 @@ export function Adivina({ v, jugar }: { v: VistaAdivinaJugador; jugar: (a: unkno
       </div>
       <div className="grid grid-cols-2 gap-3">
         {v.otros.map((o, i) =>
-          o.yo || (o.oculto && !verOcultos) ? null : (
-            <div key={i} className={`panel space-y-1 p-2 ${o.oculto ? 'opacity-50' : ''} ${v.turno === i ? 'ring-2 ring-berry' : ''}`}>
+          o.yo || o.oculto ? null : (
+            <div key={i} className={`panel space-y-1 p-2 ${v.turno === i ? 'ring-2 ring-berry' : ''}`}>
               {o.personaje && <Foto p={o.personaje} />}
               <p className="font-bold leading-tight">{o.personaje?.nombre}</p>
               <p className="text-xs text-niebla">
                 {o.nombre}
                 {o.acertado !== null && <span className="text-green-400"> · lo ha acertado</span>}
               </p>
-              <button className="w-full rounded-md bg-white/10 py-1 text-sm" onClick={() => jugar({ t: 'ocultar', i, si: !o.oculto })}>
-                {o.oculto ? 'Mostrar' : 'Ocultar'}
+              <button className="w-full rounded-md bg-white/10 py-1 text-sm" onClick={() => jugar({ t: 'ocultar', i, si: true })}>
+                Ocultar
               </button>
             </div>
           ),
         )}
       </div>
       {ocultos > 0 && (
-        <button className="text-sm text-niebla underline" onClick={() => setVerOcultos((x) => !x)}>
-          {verOcultos ? 'Esconder los ocultos' : `Ver los ocultos (${ocultos})`}
-        </button>
+        <div className="space-y-1.5 text-left">
+          <p className="etiqueta">Ocultos ({ocultos})</p>
+          <ul className="flex flex-wrap gap-1.5">
+            {v.otros.map((o, i) =>
+              o.oculto ? (
+                <li key={i}>
+                  <button className="flex items-center gap-1.5 rounded-md border border-filo px-2.5 py-1.5 text-sm" onClick={() => jugar({ t: 'ocultar', i, si: false })}>
+                    <span className="font-semibold">{o.personaje?.nombre ?? o.nombre}</span>
+                    <span className="text-niebla">({o.nombre}) · Mostrar</span>
+                  </button>
+                </li>
+              ) : null,
+            )}
+          </ul>
+        </div>
       )}
     </div>
   )
