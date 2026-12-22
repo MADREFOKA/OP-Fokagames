@@ -1,18 +1,29 @@
 @import "tailwindcss";
-@import "@fontsource-variable/figtree";
-@import "@fontsource-variable/bricolage-grotesque";
+@import "@fontsource/barlow/400.css";
+@import "@fontsource/barlow/500.css";
+@import "@fontsource/barlow/600.css";
+@import "@fontsource/barlow/700.css";
+@import "@fontsource/barlow-condensed/500.css";
+@import "@fontsource/barlow-condensed/600.css";
+@import "@fontsource/barlow-condensed/700.css";
 
-/* Misma paleta que la web de Fokagames (diseño v3): noche en altamar con atardecer. */
+/*
+ * Panel: mesa de realización. Superficies planas de azul noche, filos finos, rojo del sombrero solo para la
+ * acción principal y el piloto de «en directo», oro para los datos que hay que leer de un vistazo (códigos, PIN).
+ * Barlow Condensed para títulos (la misma familia que el overlay de OBS) y Barlow para el texto.
+ */
 :root {
-  --mar: #0b1029;
-  --tinta: #182150;
-  --tinta-2: #2c3870;
-  --papel: #f1f3fb;
-  --niebla: #a6b0d4;
-  --sombrero: #e8394a;
-  --berry: #f7bd45;
-  --acierto: #2fa872;
-  --fallo: #c23d4f;
+  --mar: #0d121c;
+  --tinta: #151c29;
+  --tinta-2: #1f2838;
+  --filo: #283245;
+  --papel: #e9edf4;
+  --niebla: #8f9bb0;
+  --sombrero: #e23a4c;
+  --sombrero-2: #c82e40;
+  --berry: #f0b43c;
+  --acierto: #34b27b;
+  --fallo: #d4485a;
   --atardecer: #ff8a4c;
   --violeta: #8b5cf6;
 }
@@ -21,27 +32,30 @@
   --color-mar: var(--mar);
   --color-tinta: var(--tinta);
   --color-tinta-2: var(--tinta-2);
+  --color-filo: var(--filo);
   --color-papel: var(--papel);
   --color-niebla: var(--niebla);
   --color-sombrero: var(--sombrero);
   --color-berry: var(--berry);
   --color-acierto: var(--acierto);
   --color-fallo: var(--fallo);
-  --font-display: "Bricolage Grotesque Variable", system-ui, sans-serif;
-  --font-sans: "Figtree Variable", system-ui, sans-serif;
+  --font-display: "Barlow Condensed", "Arial Narrow", system-ui, sans-serif;
+  --font-sans: "Barlow", system-ui, sans-serif;
+  --radius-md: 0.3125rem;
+  --radius-lg: 0.375rem;
+  --radius-xl: 0.5rem;
+  --radius-2xl: 0.625rem;
 }
 
 html { color-scheme: dark; }
 
 body.cielo {
   min-height: 100dvh;
-  background:
-    radial-gradient(60rem 34rem at 85% -6rem, rgb(255 138 76 / 0.2), transparent 65%),
-    radial-gradient(50rem 40rem at -10% 20rem, rgb(139 92 246 / 0.14), transparent 70%),
-    linear-gradient(180deg, #121845 0%, var(--mar) 38rem, #0a0e26 100%);
-  background-color: var(--mar);
+  background: var(--mar);
   color: var(--papel);
   font-family: var(--font-sans);
+  font-size: 15px;
+  -webkit-font-smoothing: antialiased;
 }
 
 /* El overlay de OBS: fondo transparente para que se vean las cámaras debajo. */
@@ -49,35 +63,37 @@ html.transparente, html.transparente body { background: transparent; color: var(
 
 @layer components {
   .panel {
-    border-radius: 1rem;
-    background: linear-gradient(180deg, rgb(34 44 100 / 0.82), rgb(20 26 66 / 0.9));
-    border: 1px solid rgb(255 255 255 / 0.09);
-    box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.07), 0 22px 44px -22px rgb(0 0 0 / 0.75);
+    border-radius: 0.625rem;
+    background: var(--tinta);
+    border: 1px solid var(--filo);
   }
   .boton {
-    display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem;
-    min-height: 2.5rem; padding: 0 1rem; border-radius: 0.75rem; font-weight: 600;
-    background: rgb(255 255 255 / 0.06); border: 1px solid rgb(255 255 255 / 0.12);
-    transition: background 150ms, border-color 150ms;
+    display: inline-flex; align-items: center; justify-content: center; gap: 0.45rem;
+    min-height: 2.25rem; padding: 0 0.9rem; border-radius: 0.375rem; font-weight: 600; font-size: 0.9375rem;
+    background: var(--tinta-2); border: 1px solid var(--filo); color: var(--papel);
+    transition: background 120ms, border-color 120ms;
   }
-  .boton:hover:not(:disabled) { background: rgb(255 255 255 / 0.11); }
-  .boton:disabled { opacity: 0.4; cursor: not-allowed; }
-  .boton-principal {
-    color: white; border-color: transparent;
-    background: linear-gradient(100deg, var(--sombrero), #f0603f 60%, var(--atardecer));
-    box-shadow: 0 10px 24px -10px rgb(232 57 74 / 0.8), inset 0 1px 0 rgb(255 255 255 / 0.25);
-  }
-  .boton-principal:hover:not(:disabled) { filter: brightness(1.08); background: linear-gradient(100deg, var(--sombrero), #f0603f 60%, var(--atardecer)); }
+  .boton:hover:not(:disabled) { background: #273145; border-color: #34405a; }
+  .boton:active:not(:disabled) { background: #1b2331; }
+  .boton:disabled { opacity: 0.45; cursor: not-allowed; }
+  .boton-principal { color: #fff; background: var(--sombrero); border-color: var(--sombrero); }
+  .boton-principal:hover:not(:disabled) { background: var(--sombrero-2); border-color: var(--sombrero-2); }
+  .boton-principal:active:not(:disabled) { background: #b02838; }
+  /* Desactivado no parece «rojo apagado»: queda neutro, para que no se confunda con un aviso. */
+  .boton-principal:disabled { background: var(--tinta-2); border-color: var(--filo); color: var(--niebla); opacity: 1; }
   .campo {
-    width: 100%; min-height: 2.5rem; padding: 0 0.85rem; border-radius: 0.75rem;
-    background: rgb(8 12 36 / 0.7); border: 1px solid rgb(255 255 255 / 0.12); color: var(--papel);
+    width: 100%; min-height: 2.25rem; padding: 0 0.75rem; border-radius: 0.375rem;
+    background: var(--mar); border: 1px solid var(--filo); color: var(--papel);
   }
-  .campo:focus { outline: none; border-color: var(--berry); }
-  .etiqueta { font-size: 0.75rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--niebla); }
-  .texto-atardecer {
-    background: linear-gradient(100deg, #ffd27a 0%, var(--atardecer) 45%, var(--sombrero) 100%);
-    -webkit-background-clip: text; background-clip: text; color: transparent;
-  }
+  .campo::placeholder { color: #66728a; }
+  .campo:focus { outline: none; border-color: var(--berry); box-shadow: 0 0 0 1px var(--berry); }
+  .etiqueta { font-size: 0.8125rem; font-weight: 500; color: var(--niebla); }
+  /* Página de ajustes: una sola lista con filos entre secciones, como los ajustes de una app de escritorio. */
+  .ajustes-lista { border: 1px solid var(--filo); border-radius: 0.625rem; background: var(--tinta); overflow: hidden; }
+  .ajustes-lista > section.panel { border: 0; border-radius: 0; background: transparent; scroll-margin-top: 4.5rem; padding: 1.5rem; }
+  .ajustes-lista > section.panel + section.panel { border-top: 1px solid var(--filo); }
+  /* Se mantiene el nombre por compatibilidad: ya no es un degradado. */
+  .texto-atardecer { color: var(--papel); }
 }
 
 @layer base {

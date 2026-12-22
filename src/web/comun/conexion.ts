@@ -48,7 +48,8 @@ export function useConexion<R extends Rol>(rol: R) {
       ws.current = s
       s.onopen = () => {
         fallos = 0
-        const previa = new URLSearchParams(location.search).has('previa')
+        const q = new URLSearchParams(location.search)
+        const previa = q.has('previa') || q.has('editar')
         const hola: MensajeCliente = { t: 'hola', rol, pin: rol === 'control' ? pinGuardado() : undefined, previa }
         s.send(JSON.stringify(hola))
       }

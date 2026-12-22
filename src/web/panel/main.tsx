@@ -24,8 +24,8 @@ function Punto({ estado }: { estado: EstadoConexion }) {
   const color = estado === 'conectado' ? 'bg-acierto' : estado === 'pin' ? 'bg-fallo' : 'bg-berry animate-pulse'
   const texto = { conectado: 'Conectado', conectando: 'Conectando…', reconectando: 'Reconectando…', pin: 'Falta el PIN' }[estado]
   return (
-    <span className="flex items-center gap-2 text-sm text-niebla">
-      <span className={`size-2.5 rounded-full ${color}`} aria-hidden />
+    <span className="ml-2 flex items-center gap-2 text-[0.8125rem] text-niebla" title="Conexión de este panel con la app">
+      <span className={`size-2 rounded-full ${color}`} aria-hidden />
       {texto}
     </span>
   )
@@ -114,31 +114,37 @@ function Contenido({ v, estado, enviar }: { v: VistaControl; estado: EstadoConex
     setPagina('juego')
     enviar(null, { t: 'elegirJuego', id })
   }
+  const titulo = pagina === 'chat' ? 'Chat' : pagina === 'diseno' ? 'Diseño de OBS' : (activo?.nombre ?? 'Inicio')
+  const grupos = GRUPOS.map((g) => ({ ...g, juegos: g.ids.map((id) => v.juegos.find((j) => j.id === id)).filter((j) => !!j) }))
+  const sueltos = v.juegos.filter((j) => !GRUPOS.some((g) => g.ids.includes(j.id)))
+  const obs = v.sistema.pantallas.publica
   return (
     <div className="grid min-h-dvh grid-rows-[auto_1fr]">
-      <header className="flex flex-wrap items-center gap-x-6 gap-y-2 border-b border-white/10 px-5 py-3">
-        <button className="flex items-center gap-2 font-display text-xl font-extrabold" onClick={() => elegir(null)}>
-          <img src="logo.png" alt="" className="size-8" />
-          <span className="texto-atardecer">OP-Fokagames</span>
+      <header className="sticky top-0 z-40 flex h-13 items-center gap-4 border-b border-filo bg-mar/95 px-4 backdrop-blur">
+        <button className="flex items-center gap-2.5" onClick={() => elegir(null)} aria-label="Ir a Inicio">
+          <img src="logo.png" alt="" className="size-7" />
+          <span className="font-display text-xl font-bold tracking-wide">OP-Fokagames</span>
         </button>
-        {(pagina !== 'juego' || activo) && <span className="font-display text-lg font-semibold">{pagina === 'chat' ? 'Chat' : pagina === 'diseno' ? 'Diseño de OBS' : activo!.nombre}</span>}
-        <div className="ml-auto flex items-center gap-5">
-          <button className="flex items-center gap-2 text-sm text-niebla hover:text-papel" onClick={() => setVerChat(true)}>
-            <span className={`size-2.5 rounded-full ${puntoChat(v.sistema.chat)}`} aria-hidden />
-            Chat
+        <span className="h-5 w-px bg-filo" aria-hidden />
+        <h1 className="truncate font-display text-xl font-semibold text-niebla">{titulo}</h1>
+        <div className="ml-auto flex items-center gap-2">
+          <Piloto encendido={obs > 0} rojo titulo="Fuentes de navegador de OBS conectadas">
+            {obs > 0 ? `OBS${obs > 1 ? ` ×${obs}` : ''}` : 'OBS sin conectar'}
+          </Piloto>
+          <button onClick={() => setVerChat(true)} className="rounded-md" title="Ver el chat">
+            <Piloto encendido={puntoChat(v.sistema.chat) === 'bg-acierto'} aviso={puntoChat(v.sistema.chat) === 'bg-berry'}>
+              Chat
+            </Piloto>
           </button>
-          <span className="text-sm text-niebla" title="Fuentes de navegador de OBS conectadas">
-            OBS: <strong className="text-papel">{v.sistema.pantallas.publica}</strong>
-          </span>
-          <span className="text-sm text-niebla" title="Paneles abiertos (PC y tablets)">
-            Paneles: <strong className="text-papel">{v.sistema.pantallas.control}</strong>
-          </span>
+          <Piloto encendido={v.sistema.pantallas.control > 1} titulo="Paneles abiertos (este PC y tablets)">
+            {v.sistema.pantallas.control > 1 ? `Tablets ×${v.sistema.pantallas.control - 1}` : 'Sin tablets'}
+          </Piloto>
           <Punto estado={estado} />
         </div>
       </header>
 
-      <div className={`grid min-h-0 content-start gap-4 p-4 ${pagina === 'diseno' ? 'lg:grid-cols-[13rem_1fr]' : 'lg:grid-cols-[13rem_1fr_24rem]'}`}>
-        <nav aria-label="Juegos" className="flex gap-2 overflow-x-auto lg:flex-col">
+      <div className={`grid min-h-0 ${pagina === 'diseno' ? 'lg:grid-cols-[14.5rem_1fr]' : 'lg:grid-cols-[14.5rem_1fr_minmax(20rem,26rem)]'}`}>
+        <nav aria-label="Secciones" className="flex gap-1 overflow-x-auto border-b border-filo bg-tinta px-3 py-3 lg:sticky lg:top-13 lg:h-[calc(100dvh-3.25rem)] lg:flex-col lg:overflow-y-auto lg:border-r lg:border-b-0">
           <BotonNav activo={pagina === 'juego' && v.juego === null} onClick={() => elegir(null)}>
             Inicio
           </BotonNav>
@@ -148,15 +154,23 @@ function Contenido({ v, estado, enviar }: { v: VistaControl; estado: EstadoConex
           <BotonNav activo={pagina === 'diseno'} onClick={() => setPagina('diseno')}>
             Diseño de OBS
           </BotonNav>
-          {v.juegos.map((j) => (
-            <BotonNav key={j.id} activo={pagina === 'juego' && v.juego === j.id} disabled={!j.disponible} onClick={() => elegir(j.id)}>
-              {j.nombre}
-              {!j.disponible && <span className="ml-auto text-xs text-niebla">pronto</span>}
-            </BotonNav>
-          ))}
+          {[...grupos, ...(sueltos.length ? [{ nombre: 'Otros', ids: [], juegos: sueltos }] : [])].map((g) =>
+            g.juegos.length ? (
+              <div key={g.nombre} className="flex shrink-0 gap-1 lg:mt-4 lg:flex-col" role="group" aria-label={g.nombre}>
+                <p className="hidden px-2.5 pb-1 text-[0.8125rem] font-medium text-niebla/80 lg:block">{g.nombre}</p>
+                {g.juegos.map((j) => (
+                  <BotonNav key={j.id} activo={pagina === 'juego' && v.juego === j.id} disabled={!j.disponible} onClick={() => elegir(j.id)}>
+                    {j.nombre}
+                    {!j.disponible && <span className="ml-auto text-xs text-niebla">pronto</span>}
+                  </BotonNav>
+                ))}
+              </div>
+            ) : null,
+          )}
         </nav>
 
-        <main className="min-w-0">
+        <main className="min-w-0 p-4 lg:p-6">
+          <div className="mx-auto max-w-[68rem]">
           {pagina === 'diseno' ? (
             <PanelDiseno v={v} enviar={enviar} />
           ) : verChat ? (
@@ -178,10 +192,11 @@ function Contenido({ v, estado, enviar }: { v: VistaControl; estado: EstadoConex
               {v.juego === 'opening' && <PanelOpening v={v} enviar={enviar} />}
             </>
           )}
+          </div>
         </main>
 
         {pagina !== 'diseno' && (
-          <aside className="hidden lg:block">
+          <aside className="hidden border-l border-filo p-4 lg:block">
             <VistaPrevia />
           </aside>
         )}
@@ -191,13 +206,34 @@ function Contenido({ v, estado, enviar }: { v: VistaControl; estado: EstadoConex
   )
 }
 
+/** Grupos del menú lateral (por cómo se juega). */
+const GRUPOS = [
+  { nombre: 'Concursos', ids: ['yonkoncurso', 'quizz', 'pasapalabra', 'davybackfight'] },
+  { nombre: 'Rankings', ids: ['top8', 'toplibre'] },
+  { nombre: 'Con los móviles', ids: ['impostor', 'adivina', 'pulsador'] },
+  { nombre: 'Con el chat', ids: ['opening', 'votacion'] },
+  { nombre: 'En pantalla', ids: ['fichas'] },
+]
+
+/** Piloto de estado, como los de una mesa de realización: rojo = en directo (OBS), verde = conectado. */
+function Piloto({ encendido, rojo, aviso, titulo, children }: { encendido: boolean; rojo?: boolean; aviso?: boolean; titulo?: string; children: React.ReactNode }) {
+  const on = encendido ? (rojo ? 'border-sombrero/60 bg-sombrero/15 text-papel' : 'border-acierto/40 bg-acierto/10 text-papel') : aviso ? 'border-berry/40 text-papel' : 'border-filo text-niebla'
+  const luz = encendido ? (rojo ? 'bg-sombrero shadow-[0_0_8px_var(--sombrero)]' : 'bg-acierto') : aviso ? 'bg-berry' : 'bg-white/25'
+  return (
+    <span className={`flex h-7 items-center gap-2 rounded-md border px-2.5 text-[0.8125rem] font-semibold ${on}`} title={titulo}>
+      <span className={`size-2 rounded-full ${luz}`} aria-hidden />
+      {children}
+    </span>
+  )
+}
+
 function BotonNav({ activo, children, ...p }: { activo: boolean } & ButtonHTMLAttributes<HTMLButtonElement>) {
   return (
     <button
       {...p}
       aria-current={activo ? 'page' : undefined}
-      className={`flex shrink-0 items-center gap-2 rounded-xl px-3 py-2 text-left font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-45 ${
-        activo ? 'bg-white/12 text-papel ring-1 ring-berry/60' : 'text-niebla hover:bg-white/6 hover:text-papel'
+      className={`relative flex h-9 shrink-0 items-center gap-2 rounded-md px-2.5 text-left text-[0.9375rem] font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-45 ${
+        activo ? 'bg-tinta-2 text-papel before:absolute before:inset-y-1.5 before:left-0 before:w-[3px] before:rounded-full before:bg-sombrero' : 'text-niebla hover:bg-white/5 hover:text-papel'
       }`}
     >
       {children}

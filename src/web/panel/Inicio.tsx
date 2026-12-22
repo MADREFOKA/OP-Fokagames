@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import type { InfoActualizacion, VistaControl } from '../../shared/protocolo'
 import type { Enviar } from './main'
 import { Sala } from './Sala'
@@ -35,23 +35,22 @@ const fecha = (iso: string) =>
 
 const ORIGEN = { internet: 'descargados ahora', cache: 'guardados en este PC', incluidos: 'los del instalador', ninguno: 'ninguno' }
 
-/** Resumen de un vistazo: OBS, tablets, chat y móviles. */
-function Estado({ v }: { v: VistaControl }) {
-  const s = v.sistema
-  const chats = [s.chat.twitch, s.chat.kick].filter((c) => c.estado === 'conectado').length
-  const items = [
-    [s.pantallas.publica > 0, s.pantallas.publica ? 'OBS conectado' : 'OBS sin conectar'],
-    [chats > 0, chats ? `Chat: ${chats} conectado${chats > 1 ? 's' : ''}` : 'Chat sin conectar'],
-    [v.sala.abierta, v.sala.abierta ? `Sala abierta · ${v.sala.jugadores.filter((j) => j.conectado).length} móviles` : 'Sala cerrada'],
-  ] as const
+/** Índice de las secciones de esta página (salta a cada una). */
+function Indice() {
+  const [secciones, setSecciones] = useState<string[]>([])
+  useEffect(() => {
+    setSecciones([...document.querySelectorAll('.ajustes-lista > section h2')].filter((h) => !h.closest('dialog')).map((h) => h.textContent ?? '').filter(Boolean))
+  }, [])
+  const ir = (t: string) =>
+    [...document.querySelectorAll<HTMLElement>('.ajustes-lista > section h2')].find((h) => h.textContent === t && !h.closest('dialog'))?.closest('section')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
   return (
-    <ul className="ml-auto flex flex-wrap gap-2 text-sm">
-      {items.map(([ok, t]) => (
-        <li key={t} className={`rounded-full px-3 py-1 ring-1 ${ok ? 'text-green-300 ring-green-400/40' : 'text-niebla ring-white/15'}`}>
+    <nav aria-label="Secciones de Inicio" className="flex flex-wrap gap-1.5">
+      {secciones.map((t) => (
+        <button key={t} onClick={() => ir(t)} className="h-8 rounded-md border border-filo px-2.5 text-[0.8125rem] font-medium text-niebla hover:border-white/20 hover:text-papel">
           {t}
-        </li>
+        </button>
       ))}
-    </ul>
+    </nav>
   )
 }
 
@@ -118,13 +117,9 @@ export function Inicio({ v, enviar }: { v: VistaControl; enviar: Enviar }) {
   const local = ['127.0.0.1', 'localhost'].includes(location.hostname)
   return (
     <div className="space-y-4">
-      <header className="flex flex-wrap items-end gap-3">
-        <div>
-          <h1 className="font-display text-3xl font-extrabold">Ajustes</h1>
-          <p className="text-niebla">Elige un juego en el menú de la izquierda. Aquí está todo lo que se configura una vez.</p>
-        </div>
-        <Estado v={v} />
-      </header>
+      <p className="text-niebla">Los juegos están en el menú de la izquierda. Aquí está lo que se configura una vez.</p>
+      <Indice />
+      <div className="ajustes-lista">
 
       <Actualizacion v={v} enviar={enviar} />
 
@@ -234,6 +229,7 @@ export function Inicio({ v, enviar }: { v: VistaControl; enviar: Enviar }) {
           </div>
         </section>
       )}
+      </div>
     </div>
   )
 }
