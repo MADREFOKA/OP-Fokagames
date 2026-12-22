@@ -9,6 +9,7 @@ import { Imagen } from '../comun/Imagen'
 import type { Enviar } from './main'
 import { Sala } from './Sala'
 import { Buscador } from './Tops'
+import { PresentadorJuega } from './PresentadorJuega'
 
 const DIFICULTADES = [
   [1, 'Muy conocidos'],
@@ -237,7 +238,12 @@ export function PanelOdle({ v, enviar }: { v: VistaControl; enviar: Enviar }) {
             )}
           </div>
         </div>
-        <Dificultad valor={e.dificultad} onCambio={(d) => a({ t: 'dificultad', d })} />
+        <div className="flex flex-wrap items-center gap-3">
+          <Dificultad valor={e.dificultad} onCambio={(d) => a({ t: 'dificultad', d })} />
+          <div className="ml-auto">
+            <PresentadorJuega si={e.presentadorJuega} onCambio={(si) => a({ t: 'presentadorJuega', si })} texto="el secreto no sale en el panel" />
+          </div>
+        </div>
         {e.secretoInfo && (
           <div className="flex items-center gap-3 rounded-lg bg-white/4 p-3">
             <button className="boton" onClick={() => setVer((x) => !x)}>
@@ -337,11 +343,16 @@ export function PanelLinea({ v, enviar }: { v: VistaControl; enviar: Enviar }) {
             <input className="campo w-20" type="number" min={3} max={8} value={e.cuantos} onChange={(x) => a({ t: 'config', cuantos: Number(x.target.value) })} />
           </label>
         </div>
-        {e.tipo !== 'arcos' && e.tipo !== 'islas' && <Dificultad valor={e.dificultad} onCambio={(d) => a({ t: 'config', dificultad: d })} />}
+        <div className="flex flex-wrap items-center gap-3">
+          {e.tipo !== 'arcos' && e.tipo !== 'islas' && <Dificultad valor={e.dificultad} onCambio={(d) => a({ t: 'config', dificultad: d })} />}
+          <div className="ml-auto">
+            <PresentadorJuega si={e.presentadorJuega} onCambio={(si) => a({ t: 'presentadorJuega', si })} texto="no ves el orden bueno hasta revelar; juega desde tu móvil" />
+          </div>
+        </div>
         {e.items.length > 0 && (
           <div className="grid gap-4 md:grid-cols-2">
             <div>
-              <p className="etiqueta mb-1">Orden bueno (solo lo ves tú)</p>
+              <p className="etiqueta mb-1">{e.bueno.length ? 'Orden bueno (solo lo ves tú)' : 'Orden bueno: oculto porque juegas'}</p>
               <ol className="space-y-1 text-sm">
                 {e.bueno.map((i, pos) => (
                   <li key={i} className={`flex gap-2 ${e.fase === 'revelado' && pos < e.vistos ? 'text-papel' : 'text-niebla'}`}>
@@ -403,7 +414,12 @@ export function PanelRecompensa({ v, enviar }: { v: VistaControl; enviar: Enviar
             )}
           </div>
         </div>
-        <Dificultad valor={e.dificultad} onCambio={(d) => a({ t: 'config', dificultad: d })} />
+        <div className="flex flex-wrap items-center gap-3">
+          <Dificultad valor={e.dificultad} onCambio={(d) => a({ t: 'config', dificultad: d })} />
+          <div className="ml-auto">
+            <PresentadorJuega si={e.presentadorJuega} onCambio={(si) => a({ t: 'presentadorJuega', si })} texto="no ves la cifra ni las apuestas hasta revelar; apuesta desde tu móvil" />
+          </div>
+        </div>
         <div className="flex flex-wrap gap-4 text-sm">
           <label className="flex items-center gap-2">
             <input type="checkbox" checked={e.sinPasarse} onChange={(x) => a({ t: 'config', sinPasarse: x.target.checked })} />
@@ -423,7 +439,15 @@ export function PanelRecompensa({ v, enviar }: { v: VistaControl; enviar: Enviar
               <Imagen src={p.imagen} alt="" className="size-14 rounded text-xl" />
               <div>
                 <p className="font-semibold">{p.nombre}</p>
-                <p className="text-berry">{p.recompensa?.toLocaleString('es-ES')} ฿ <span className="text-xs text-niebla">(solo lo ves tú)</span></p>
+                <p className="text-berry">
+                  {p.recompensa ? (
+                    <>
+                      {p.recompensa.toLocaleString('es-ES')} ฿ <span className="text-xs text-niebla">(solo lo ves tú)</span>
+                    </>
+                  ) : (
+                    <span className="text-niebla">Cifra oculta hasta revelar</span>
+                  )}
+                </p>
               </div>
             </div>
             <ul className="max-h-64 space-y-0.5 overflow-y-auto text-sm">
@@ -432,7 +456,7 @@ export function PanelRecompensa({ v, enviar }: { v: VistaControl; enviar: Enviar
                   <span>
                     {x.nombre} <span className="text-xs text-niebla">{x.de === 'chat' ? 'chat' : 'móvil'}</span>
                   </span>
-                  <span>{x.cantidad.toLocaleString('es-ES')} ฿</span>
+                  <span>{x.cantidad ? `${x.cantidad.toLocaleString('es-ES')} ฿` : 'ha apostado'}</span>
                 </li>
               ))}
               {!lista.length && <li className="text-niebla">Aún no ha apostado nadie.</li>}

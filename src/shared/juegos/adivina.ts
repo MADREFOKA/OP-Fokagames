@@ -22,6 +22,8 @@ export type EstadoAdivina = {
   turno: number | null
   /** OBS enseña los personajes de todos (el público los ve). */
   verPersonajes: boolean
+  /** El presentador también juega: el panel no enseña los personajes. */
+  presentadorJuega: boolean
 }
 
 export type AccionAdivina =
@@ -34,6 +36,7 @@ export type AccionAdivina =
   | { t: 'terminar' }
   | { t: 'lobby' }
   | { t: 'verPersonajes'; ver: boolean }
+  | { t: 'presentadorJuega'; si: boolean }
 
 const mini = (p: Personaje): Mini => ({ nombre: p.nombre, imagen: p.imagen })
 
@@ -51,14 +54,14 @@ function sacar(ctx: Contexto, dificultad: number, n: number, evitar: string[] = 
 const quedan = (e: EstadoAdivina) => e.jugadores.map((_, i) => i).filter((i) => e.jugadores[i].acertado === null)
 const terminar = (e: EstadoAdivina): EstadoAdivina => (quedan(e).length === 0 ? { ...e, fase: 'fin', turno: null } : e)
 
-const inicial = (): EstadoAdivina => ({ fase: 'lobby', dificultad: 3, jugadores: [], aciertos: 0, turno: null, verPersonajes: true })
+const inicial = (): EstadoAdivina => ({ fase: 'lobby', dificultad: 3, jugadores: [], aciertos: 0, turno: null, verPersonajes: true, presentadorJuega: false })
 
 export const adivina = definirJuego<EstadoAdivina, AccionAdivina>({
   id: 'adivina',
   nombre: 'Adivina el personaje',
   descripcion: 'Cada uno ve el personaje de los demás en el móvil, menos el suyo, y tiene que adivinarlo.',
   inicial,
-  reiniciar: (e) => ({ ...inicial(), dificultad: e.dificultad, verPersonajes: e.verPersonajes }),
+  reiniciar: (e) => ({ ...inicial(), dificultad: e.dificultad, verPersonajes: e.verPersonajes, presentadorJuega: e.presentadorJuega }),
   aplicar(e, a, ctx) {
     switch (a.t) {
       case 'dificultad':
@@ -104,7 +107,10 @@ export const adivina = definirJuego<EstadoAdivina, AccionAdivina>({
       case 'terminar':
         return e.fase === 'jugando' ? { ...e, fase: 'fin', turno: null } : e
       case 'lobby':
-        return e.fase === 'lobby' ? e : { ...inicial(), dificultad: e.dificultad, verPersonajes: e.verPersonajes }
+        return e.fase === 'lobby' ? e : { ...inicial(), dificultad: e.dificultad, verPersonajes: e.verPersonajes, presentadorJuega: e.presentadorJuega }
+      case 'presentadorJuega':
+        // Si juega, OBS deja de enseñar los personajes (si no, los vería en la vista previa o en el directo).
+        return e.presentadorJuega === !!a.si ? e : { ...e, presentadorJuega: !!a.si, verPersonajes: a.si ? false : e.verPersonajes }
       case 'verPersonajes':
         return e.verPersonajes === !!a.ver ? e : { ...e, verPersonajes: !!a.ver }
       default:
@@ -152,7 +158,12 @@ export const adivina = definirJuego<EstadoAdivina, AccionAdivina>({
       return e
     },
   },
-  control: (e, ctx): VistaAdivinaControl => ({ ...e, conectados: ctx.sala.jugadores.filter((j) => j.conectado).length }),
+  control: (e, ctx): VistaAdivinaControl => ({
+    ...e,
+    // Si el presentador juega, no ve ningún personaje hasta que se acierta o termina.
+    jugadores: e.jugadores.map((j) => (e.presentadorJuega && j.acertado === null && e.fase !== 'fin' ? { ...j, personaje: { nombre: '???', imagen: null }, ocultos: [] } : { ...j, ocultos: [] })),
+    conectados: ctx.sala.jugadores.filter((j) => j.conectado).length,
+  }),
   publica: (e): VistaAdivinaPublica => ({
     fase: e.fase,
     turno: e.turno,

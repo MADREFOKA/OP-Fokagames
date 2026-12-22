@@ -133,3 +133,37 @@ describe('¿Cuánto vale su recompensa?', () => {
     expect(e<EstadoRecompensa>().puntos['m:jugador-1000'].n).toBe(1)
   })
 })
+
+describe('Presentador juega', () => {
+  const ctl = (m: Motor, j: string) => m.vistaControl({} as never).control[j] as Record<string, unknown>
+  it('Adivina el personaje: el panel no ve personajes y OBS deja de enseñarlos', () => {
+    const { m } = motor('adivina', 3)
+    m.aplicar('adivina', { t: 'presentadorJuega', si: true })
+    m.aplicar('adivina', { t: 'empezar' })
+    const c = ctl(m, 'adivina') as { jugadores: { personaje: { nombre: string } }[]; verPersonajes: boolean }
+    expect(c.jugadores.every((j) => j.personaje.nombre === '???')).toBe(true)
+    expect(c.verPersonajes).toBe(false)
+    // Se puede cambiar el de alguien a ciegas.
+    expect(m.aplicar('adivina', { t: 'otro', i: 0 })).toBe(true)
+  })
+  it('Línea, recompensa y Kaizokuodle: lo secreto no llega al panel', () => {
+    const l = motor('linea', 1)
+    l.m.aplicar('linea', { t: 'presentadorJuega', si: true })
+    l.m.aplicar('linea', { t: 'nueva' })
+    expect((ctl(l.m, 'linea').bueno as number[]).length).toBe(0)
+    expect(JSON.stringify(ctl(l.m, 'linea').items)).not.toMatch(/"cap":[1-9]/)
+    const r = motor('recompensa', 1)
+    r.m.aplicar('recompensa', { t: 'presentadorJuega', si: true })
+    r.m.aplicar('recompensa', { t: 'nuevo', id: 1 })
+    r.m.chat(msg('3000M'))
+    const cr = ctl(r.m, 'recompensa') as { personajeInfo: { recompensa: number | null }; apuestas: Record<string, { cantidad: number }> }
+    expect(cr.personajeInfo.recompensa).toBeNull()
+    expect(Object.values(cr.apuestas)[0].cantidad).toBe(0)
+    r.m.aplicar('recompensa', { t: 'revelar' })
+    expect((ctl(r.m, 'recompensa') as typeof cr).personajeInfo.recompensa).toBe(3e9)
+    const o = motor('odle')
+    o.m.aplicar('odle', { t: 'presentadorJuega', si: true })
+    o.m.aplicar('odle', { t: 'nuevo' })
+    expect(ctl(o.m, 'odle').secretoInfo).toBeNull()
+  })
+})

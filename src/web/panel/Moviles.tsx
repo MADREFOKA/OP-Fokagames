@@ -5,6 +5,7 @@ import type { VistaControl } from '../../shared/protocolo'
 import { Imagen } from '../comun/Imagen'
 import type { Enviar } from './main'
 import { Sala } from './Sala'
+import { PresentadorJuega } from './PresentadorJuega'
 
 const opcion = (activo: boolean) => `boton ${activo ? 'boton-principal' : ''}`
 
@@ -100,12 +101,9 @@ export function PanelImpostor({ v, enviar }: { v: VistaControl; enviar: Enviar }
               Otra partida
             </button>
           )}
-          {e.fase !== 'lobby' && !fin && (
-            <label className="ml-auto flex items-center gap-2 text-sm text-niebla">
-              <input type="checkbox" checked={e.verCartas} onChange={(x) => a({ t: 'verCartas', ver: x.target.checked })} />
-              Ver las cartas aquí (si no juegas tú)
-            </label>
-          )}
+          <div className="ml-auto">
+            <PresentadorJuega si={!e.verCartas} onCambio={(si) => a({ t: 'verCartas', ver: !si })} texto="no ves las cartas ni el personaje hasta el final" />
+          </div>
         </div>
 
         {e.fase !== 'lobby' && (
@@ -117,7 +115,7 @@ export function PanelImpostor({ v, enviar }: { v: VistaControl; enviar: Enviar }
                 {e.ganan && <strong className="ml-2 text-berry">Ganan los {e.ganan}.</strong>}
               </p>
             )}
-            <ul className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
+            <ul className="grid gap-2 sm:grid-cols-2">
               {e.jugadores.map((j, i) => {
                 const c = e.cartas[i]
                 return (
@@ -170,6 +168,7 @@ export function PanelAdivina({ v, enviar }: { v: VistaControl; enviar: Enviar })
             <input type="checkbox" checked={e.verPersonajes} onChange={(x) => a({ t: 'verPersonajes', ver: x.target.checked })} />
             OBS enseña los personajes
           </label>
+          <PresentadorJuega si={e.presentadorJuega} onCambio={(si) => a({ t: 'presentadorJuega', si })} texto="no ves ningún personaje hasta que se acierta" />
         </div>
         <div className="flex flex-wrap gap-2">
           {e.fase !== 'jugando' && (
@@ -189,7 +188,7 @@ export function PanelAdivina({ v, enviar }: { v: VistaControl; enviar: Enviar })
           )}
         </div>
         {e.fase !== 'lobby' && (
-          <ul className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
+          <ul className="grid gap-2 sm:grid-cols-2">
             {e.jugadores.map((j, i) => (
               <li key={j.id} className={`flex items-center gap-3 rounded-xl p-2 ${e.turno === i ? 'bg-berry/15 ring-1 ring-berry' : 'bg-white/4'}`}>
                 <Imagen src={j.personaje.imagen} alt="" className="size-12 shrink-0 rounded text-lg" />

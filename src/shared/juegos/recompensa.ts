@@ -20,6 +20,8 @@ export type EstadoRecompensa = {
   apuestas: Record<string, Apuesta>
   puntos: Record<string, { nombre: string; n: number }>
   usados: number[]
+  /** El presentador también juega: el panel no enseña la cifra ni las apuestas hasta revelar. */
+  presentadorJuega: boolean
 }
 
 export type AccionRecompensa =
@@ -28,6 +30,7 @@ export type AccionRecompensa =
   | { t: 'revelar' }
   | { t: 'parar' }
   | { t: 'limpiarPuntos' }
+  | { t: 'presentadorJuega'; si: boolean }
 
 /**
  * Lee una cifra de berries escrita a mano: «1500000000», «1.500.000.000», «1500 millones», «1,5 mil millones»,
@@ -62,14 +65,14 @@ export function ganadores(apuestas: Record<string, Apuesta>, real: number, sinPa
 
 const conRecompensa = (ps: Personaje[], dificultad: number) => ps.filter((p) => p.recompensa && p.recompensa > 0 && p.dificultad <= dificultad)
 
-const inicial = (): EstadoRecompensa => ({ fase: 'parado', personaje: null, dificultad: 3, sinPasarse: true, chat: true, ronda: 0, apuestas: {}, puntos: {}, usados: [] })
+const inicial = (): EstadoRecompensa => ({ fase: 'parado', personaje: null, dificultad: 3, sinPasarse: true, chat: true, ronda: 0, apuestas: {}, puntos: {}, usados: [], presentadorJuega: false })
 
 export const recompensa = definirJuego<EstadoRecompensa, AccionRecompensa>({
   id: 'recompensa',
   nombre: '¿Cuánto vale su recompensa?',
   descripcion: 'Adivina la recompensa de un personaje; gana quien más se acerque.',
   inicial,
-  reiniciar: (e) => ({ ...inicial(), dificultad: e.dificultad, sinPasarse: e.sinPasarse, chat: e.chat }),
+  reiniciar: (e) => ({ ...inicial(), dificultad: e.dificultad, sinPasarse: e.sinPasarse, chat: e.chat, presentadorJuega: e.presentadorJuega }),
   aplicar(e, a, ctx) {
     switch (a.t) {
       case 'config':
@@ -102,6 +105,8 @@ export const recompensa = definirJuego<EstadoRecompensa, AccionRecompensa>({
         return { ...e, fase: 'parado', personaje: null, apuestas: {} }
       case 'limpiarPuntos':
         return { ...e, puntos: {} }
+      case 'presentadorJuega':
+        return { ...e, presentadorJuega: !!a.si }
       default:
         return e
     }
@@ -146,7 +151,15 @@ export const recompensa = definirJuego<EstadoRecompensa, AccionRecompensa>({
   },
   control: (e, ctx) => {
     const p = ctx.datos.personajes.find((x) => x.id === e.personaje)
-    return { ...e, usados: [], personajeInfo: p ? { nombre: p.nombre, imagen: p.imagen, recompensa: p.recompensa } : null, ganadores: p?.recompensa ? ganadores(e.apuestas, p.recompensa, e.sinPasarse) : [] }
+    const tapado = e.presentadorJuega && e.fase !== 'revelado'
+    return {
+      ...e,
+      usados: [],
+      // Si el presentador juega, tampoco ve las cifras de los demás antes de revelar.
+      apuestas: tapado ? Object.fromEntries(Object.entries(e.apuestas).map(([k, x]) => [k, { ...x, cantidad: 0 }])) : e.apuestas,
+      personajeInfo: p ? { nombre: p.nombre, imagen: p.imagen, recompensa: tapado ? null : p.recompensa } : null,
+      ganadores: p?.recompensa && !tapado ? ganadores(e.apuestas, p.recompensa, e.sinPasarse) : [],
+    }
   },
   publica: (e, ctx): VistaRecompensaPublica => {
     const p = ctx.datos.personajes.find((x) => x.id === e.personaje)

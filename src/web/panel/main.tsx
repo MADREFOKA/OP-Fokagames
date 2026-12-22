@@ -213,7 +213,18 @@ function Contenido({ v, estado, enviar }: { v: VistaControl; estado: EstadoConex
 
         {pagina !== 'diseno' && (
           <aside className="hidden border-l border-filo p-4 lg:block" data-tour="previa">
-            <VistaPrevia />
+            {(() => {
+              // Si el presentador juega a Adivina el personaje y OBS enseña los personajes, la vista previa los destaparía.
+              const ad = v.juego === 'adivina' ? (v.control.adivina as { presentadorJuega?: boolean; verPersonajes?: boolean } | undefined) : undefined
+              return ad?.presentadorJuega && ad.verPersonajes ? (
+                <section className="sticky top-[4.25rem] space-y-2">
+                  <h2 className="font-display text-lg font-semibold">Salida de OBS</h2>
+                  <p className="rounded-lg border border-filo p-4 text-sm text-niebla">Oculta porque juegas tú y OBS está enseñando los personajes.</p>
+                </section>
+              ) : (
+                <VistaPrevia />
+              )
+            })()}
           </aside>
         )}
       </div>

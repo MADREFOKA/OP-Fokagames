@@ -23,6 +23,8 @@ export type EstadoLinea = {
   puntos: Record<string, { nombre: string; n: number }>
   /** Cuántos del orden bueno se ven ya en OBS al revelar (de uno en uno). */
   vistos: number
+  /** El presentador también juega: el panel no enseña el orden bueno hasta revelar. */
+  presentadorJuega: boolean
 }
 
 export type AccionLinea =
@@ -33,6 +35,7 @@ export type AccionLinea =
   | { t: 'todosVistos' }
   | { t: 'parar' }
   | { t: 'limpiarPuntos' }
+  | { t: 'presentadorJuega'; si: boolean }
 
 function candidatos(d: Datos, tipo: TipoLinea, dificultad: number): ItemLinea[] {
   const ps = (): ItemLinea[] =>
@@ -65,14 +68,14 @@ export function puntuar(items: ItemLinea[], orden: number[]) {
 const valido = (orden: unknown, n: number): orden is number[] =>
   Array.isArray(orden) && orden.length === n && new Set(orden).size === n && orden.every((x) => Number.isInteger(x) && x >= 0 && x < n)
 
-const inicial = (): EstadoLinea => ({ fase: 'parado', tipo: 'personajes', cuantos: 5, dificultad: 2, ronda: 0, items: [], respuestas: {}, puntos: {}, vistos: 0 })
+const inicial = (): EstadoLinea => ({ fase: 'parado', tipo: 'personajes', cuantos: 5, dificultad: 2, ronda: 0, items: [], respuestas: {}, puntos: {}, vistos: 0, presentadorJuega: false })
 
 export const linea = definirJuego<EstadoLinea, AccionLinea>({
   id: 'linea',
   nombre: 'Ordena la línea temporal',
   descripcion: 'Ordena personajes, arcos o islas por su primera aparición, desde el móvil.',
   inicial,
-  reiniciar: (e) => ({ ...inicial(), tipo: e.tipo, cuantos: e.cuantos, dificultad: e.dificultad }),
+  reiniciar: (e) => ({ ...inicial(), tipo: e.tipo, cuantos: e.cuantos, dificultad: e.dificultad, presentadorJuega: e.presentadorJuega }),
   aplicar(e, a, ctx) {
     switch (a.t) {
       case 'config': {
@@ -103,6 +106,8 @@ export const linea = definirJuego<EstadoLinea, AccionLinea>({
         return { ...e, fase: 'parado', items: [], respuestas: {}, vistos: 0 }
       case 'limpiarPuntos':
         return { ...e, puntos: {} }
+      case 'presentadorJuega':
+        return { ...e, presentadorJuega: !!a.si }
       default:
         return e
     }
@@ -132,7 +137,8 @@ export const linea = definirJuego<EstadoLinea, AccionLinea>({
   },
   control: (e, ctx) => ({
     ...e,
-    bueno: ordenBueno(e.items),
+    items: e.presentadorJuega && e.fase !== 'revelado' ? e.items.map((x) => ({ ...x, cap: 0 })) : e.items,
+    bueno: e.presentadorJuega && e.fase !== 'revelado' ? [] : ordenBueno(e.items),
     enviados: ctx.sala.jugadores.filter((j) => j.conectado).map((j) => ({ id: j.id, nombre: j.nombre, enviado: !!e.respuestas[j.id], bien: e.fase === 'revelado' && e.respuestas[j.id] ? puntuar(e.items, e.respuestas[j.id]).bien : null })),
   }),
   publica: (e, ctx): VistaLineaPublica => ({

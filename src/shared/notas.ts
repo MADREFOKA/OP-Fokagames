@@ -14,6 +14,7 @@ export const NOTAS: Nota[] = [
       'Nuevo juego: Ordena la línea temporal. Personajes, arcos o islas que cada jugador ordena en el móvil por su primera aparición.',
       'Nuevo juego: ¿Cuánto vale su recompensa? Cartel de Se busca; los móviles y el chat apuestan la cifra y gana quien más se acerque (sin pasarse, si quieres).',
       'Perfil del streamer: tu nombre, logo, color y canales en el panel y en la página de los móviles.',
+      'Casilla «Presentador juega» en El impostor, Adivina el personaje, Kaizokuodle, Ordena la línea temporal y ¿Cuánto vale su recompensa?: el panel deja de enseñar lo secreto, pero puedes repartir, cambiar y revelar igual.',
       'Asistente de la primera vez (canal, OBS, qué juegos te interesan y tablet) y tutorial del panel. Se pueden volver a abrir desde Inicio → App.',
     ],
   },

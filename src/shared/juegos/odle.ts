@@ -26,6 +26,8 @@ export type EstadoOdle = {
   ultimoDe: Record<string, number>
   puntos: Record<string, { nombre: string; n: number }>
   chat: boolean
+  /** El presentador también juega: el panel no enseña el secreto. */
+  presentadorJuega: boolean
 }
 
 export type AccionOdle =
@@ -37,6 +39,7 @@ export type AccionOdle =
   | { t: 'espera'; s: number }
   | { t: 'chat'; si: boolean }
   | { t: 'limpiarPuntos' }
+  | { t: 'presentadorJuega'; si: boolean }
 
 const cache = new WeakMap<Personaje[], Map<string, number>>()
 
@@ -97,7 +100,7 @@ export function comparar(p: Personaje, s: Personaje): Record<Columna, Pista> {
 
 const porId = (d: Datos, id: number | null) => (id === null ? undefined : d.personajes.find((p) => p.id === id))
 
-const inicial = (): EstadoOdle => ({ fase: 'parado', secreto: null, dificultad: 2, intentos: [], ganador: null, pistas: [], espera: 5, ultimoDe: {}, puntos: {}, chat: true })
+const inicial = (): EstadoOdle => ({ fase: 'parado', secreto: null, dificultad: 2, intentos: [], ganador: null, pistas: [], espera: 5, ultimoDe: {}, puntos: {}, chat: true, presentadorJuega: false })
 
 function intentar(e: EstadoOdle, id: number, quien: string, plataforma: string): EstadoOdle {
   if (e.fase !== 'jugando' || e.intentos.some((x) => x.id === id)) return e
@@ -110,7 +113,7 @@ export const odle = definirJuego<EstadoOdle, AccionOdle>({
   nombre: 'Kaizokuodle en directo',
   descripcion: 'El chat adivina un personaje secreto escribiendo nombres; cada intento da pistas.',
   inicial,
-  reiniciar: (e) => ({ ...inicial(), dificultad: e.dificultad, espera: e.espera, chat: e.chat, puntos: e.puntos }),
+  reiniciar: (e) => ({ ...inicial(), dificultad: e.dificultad, espera: e.espera, chat: e.chat, puntos: e.puntos, presentadorJuega: e.presentadorJuega }),
   aplicar(e, a, ctx) {
     switch (a.t) {
       case 'nuevo': {
@@ -141,6 +144,8 @@ export const odle = definirJuego<EstadoOdle, AccionOdle>({
         return { ...e, chat: !!a.si }
       case 'limpiarPuntos':
         return { ...e, puntos: {} }
+      case 'presentadorJuega':
+        return { ...e, presentadorJuega: !!a.si }
       default:
         return e
     }
@@ -164,7 +169,7 @@ export const odle = definirJuego<EstadoOdle, AccionOdle>({
   historial: (a, d) => (d.fase === 'fin' && a.fase !== 'fin' ? { titulo: d.ganador ? `Lo adivina ${d.ganador}` : 'Rendición', detalle: `${d.intentos.length} intentos` } : null),
   control: (e, ctx) => {
     const s = porId(ctx.datos, e.secreto)
-    return { ...e, ultimoDe: {}, secretoInfo: s ? { nombre: s.nombre, imagen: s.imagen } : null }
+    return { ...e, ultimoDe: {}, secretoInfo: s && !(e.presentadorJuega && e.fase === 'jugando') ? { nombre: s.nombre, imagen: s.imagen } : null }
   },
   publica: (e, ctx): VistaOdlePublica => {
     const s = porId(ctx.datos, e.secreto)
