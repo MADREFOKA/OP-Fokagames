@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import type { VistaControl } from '../../shared/protocolo'
 import type { Enviar } from './main'
 
@@ -47,7 +48,11 @@ export function Sala({ v, enviar }: { v: VistaControl; enviar: Enviar }) {
             <p className="text-sm text-niebla">
               Para entrar desde cualquier sitio: escanea el QR o abre <span className="break-all text-papel">{j.url}</span>
             </p>
-            {j.urlLan && <p className="text-sm text-niebla">En la misma wifi, sin internet: {j.urlLan}</p>}
+            {j.urlLan && (
+              <p className="text-sm text-niebla">
+                En la misma wifi, sin internet: <Spoiler texto={j.urlLan} />
+              </p>
+            )}
             <p className={`text-sm ${j.puente === 'error' ? 'text-berry' : 'text-niebla'}`}>
               {PUENTE[j.puente]}
               {j.error ? `: ${j.error}` : ''}
@@ -72,5 +77,21 @@ export function Sala({ v, enviar }: { v: VistaControl; enviar: Enviar }) {
         </ul>
       )}
     </section>
+  )
+}
+
+/** La IP del PC tapada, para que no salga en el directo; se ve al pulsar (y se vuelve a tapar al pulsar otra vez). */
+function Spoiler({ texto }: { texto: string }) {
+  const [ver, setVer] = useState(false)
+  return (
+    <button
+      type="button"
+      onClick={() => setVer((x) => !x)}
+      aria-label={ver ? 'Ocultar la dirección' : 'Ver la dirección de la red local'}
+      title={ver ? 'Pulsa para ocultar' : 'Pulsa para ver'}
+      className={`rounded px-1.5 py-0.5 font-mono transition ${ver ? 'bg-white/10 text-papel' : 'cursor-pointer bg-white/15 text-transparent blur-[5px] select-none hover:bg-white/25'}`}
+    >
+      {texto}
+    </button>
   )
 }
