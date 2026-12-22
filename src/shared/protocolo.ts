@@ -10,6 +10,7 @@ import type { AccionChat, InfoChat } from './chat'
 import type { InfoDatos } from './datos'
 import type { InfoBanco, TipoBanco } from './preguntas'
 import type { Caja, Diseno, Elemento, Tema } from './diseno'
+import type { Perfil, PrimeraVez } from './perfil'
 import type { EstadoSala } from './sala'
 
 export type Rol = 'control' | 'publica'
@@ -34,6 +35,8 @@ export type AccionSistema =
   | { t: 'salaAbrir'; abierta: boolean }
   | { t: 'salaNueva' }
   | { t: 'disenoTema'; tema: Partial<Tema>; base?: boolean }
+  | { t: 'perfil'; perfil: Partial<Perfil>; colorObs?: boolean }
+  | { t: 'primeraVez'; hecho: Partial<PrimeraVez> }
   | { t: 'disenoCaja'; juego: string; id: string; caja: Partial<Caja> }
   | { t: 'disenoReiniciar'; juego?: string; id?: string }
   | { t: 'probarMedio'; src: string }
@@ -108,6 +111,8 @@ export type VistaControl = {
   sistema: Sistema
   sala: EstadoSala
   diseno: Diseno
+  perfil: Perfil
+  primeraVez: PrimeraVez
 }
 
 export type VistaPublica = {

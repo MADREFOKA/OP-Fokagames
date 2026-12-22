@@ -9,11 +9,11 @@ import type { Enviar } from './main'
 import { ElegirMedio, urlMedio } from './Medios'
 
 /** Buscador de personajes de los datos (con escribir a mano si no está). */
-function Buscador({ v, alElegir, placeholder = 'Buscar personaje…' }: { v: VistaControl; alElegir: (x: ItemTop) => void; placeholder?: string }) {
+export function Buscador({ v, alElegir, placeholder = 'Buscar personaje…', soloDatos = false }: { v: VistaControl; alElegir: (x: ItemTop & { id?: number }) => void; placeholder?: string; soloDatos?: boolean }) {
   const { indice } = useDatos(v.sistema.datos.generado)
   const [q, setQ] = useState('')
   const r = useMemo(() => buscar(indice, q, { tipos: ['personaje'], max: 8 }), [indice, q])
-  const elegir = (x: ItemTop) => {
+  const elegir = (x: ItemTop & { id?: number }) => {
     alElegir(x)
     setQ('')
   }
@@ -28,8 +28,8 @@ function Buscador({ v, alElegir, placeholder = 'Buscar personaje…' }: { v: Vis
         onKeyDown={(e) => {
           if (e.key !== 'Enter') return
           e.preventDefault()
-          if (r[0]) elegir({ nombre: r[0].nombre, imagen: r[0].imagen })
-          else if (q.trim()) elegir({ nombre: q.trim(), imagen: null })
+          if (r[0]) elegir({ nombre: r[0].nombre, imagen: r[0].imagen, id: r[0].id })
+          else if (q.trim() && !soloDatos) elegir({ nombre: q.trim(), imagen: null })
         }}
         aria-label={placeholder}
       />
@@ -37,17 +37,19 @@ function Buscador({ v, alElegir, placeholder = 'Buscar personaje…' }: { v: Vis
         <ul className="absolute z-20 mt-1 max-h-72 w-full overflow-y-auto rounded-xl border border-white/10 bg-tinta p-1 shadow-xl">
           {r.map((x) => (
             <li key={x.id}>
-              <button className="flex w-full items-center gap-3 rounded-lg p-1.5 text-left hover:bg-white/10" onClick={() => elegir({ nombre: x.nombre, imagen: x.imagen })}>
+              <button className="flex w-full items-center gap-3 rounded-lg p-1.5 text-left hover:bg-white/10" onClick={() => elegir({ nombre: x.nombre, imagen: x.imagen, id: x.id })}>
                 <Imagen src={x.imagen} alt="" className="size-9 shrink-0 rounded text-sm" />
                 <span className="truncate">{x.nombre}</span>
               </button>
             </li>
           ))}
-          <li>
-            <button className="w-full rounded-lg p-1.5 text-left text-sm text-niebla hover:bg-white/10" onClick={() => elegir({ nombre: q.trim(), imagen: null })}>
-              Usar «{q.trim()}» tal cual
-            </button>
-          </li>
+          {!soloDatos && (
+            <li>
+              <button className="w-full rounded-lg p-1.5 text-left text-sm text-niebla hover:bg-white/10" onClick={() => elegir({ nombre: q.trim(), imagen: null })}>
+                Usar «{q.trim()}» tal cual
+              </button>
+            </li>
+          )}
         </ul>
       )}
     </div>

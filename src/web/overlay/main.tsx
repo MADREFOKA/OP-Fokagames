@@ -4,6 +4,11 @@ import { StrictMode, useEffect, useRef, useState, type ReactNode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { OverlayAdivina, OverlayImpostor } from './Sala'
 import { OverlayOpening } from './Opening'
+import { OverlayDraft, OverlayLinea, OverlayOdle, OverlayRecompensa } from './Nuevos'
+import type { VistaDraftPublica } from '../../shared/juegos/draft'
+import type { VistaOdlePublica } from '../../shared/juegos/odle'
+import type { VistaLineaPublica } from '../../shared/juegos/linea'
+import type { VistaRecompensaPublica } from '../../shared/juegos/recompensa'
 import type { VistaOpeningPublica } from '../../shared/juegos/opening'
 import type { VistaImpostorPublica } from '../../shared/juegos/impostor'
 import type { VistaAdivinaPublica } from '../../shared/juegos/adivina'
@@ -161,6 +166,10 @@ function Overlay() {
       {vista.juego === 'top8' && vista.publica ? <OverlayTop8 v={vista.publica as VistaTop8Publica} /> : null}
       {vista.juego === 'toplibre' && vista.publica ? <OverlayTopLibre v={vista.publica as VistaTopLibrePublica} /> : null}
       {vista.juego === 'impostor' && vista.publica ? <OverlayImpostor v={vista.publica as VistaImpostorPublica} /> : null}
+      {vista.juego === 'draft' && vista.publica ? <OverlayDraft v={vista.publica as VistaDraftPublica} /> : null}
+      {vista.juego === 'odle' && vista.publica ? <OverlayOdle v={vista.publica as VistaOdlePublica} /> : null}
+      {vista.juego === 'linea' && vista.publica ? <OverlayLinea v={vista.publica as VistaLineaPublica} /> : null}
+      {vista.juego === 'recompensa' && vista.publica ? <OverlayRecompensa v={vista.publica as VistaRecompensaPublica} /> : null}
       {vista.juego === 'opening' && vista.publica ? <OverlayOpening v={vista.publica as VistaOpeningPublica} /> : null}
       {vista.juego === 'adivina' && vista.publica ? <OverlayAdivina v={vista.publica as VistaAdivinaPublica} /> : null}
     </Lienzo>

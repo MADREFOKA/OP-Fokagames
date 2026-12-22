@@ -6,6 +6,18 @@ export type Nota = { version: string; fecha: string; cambios: string[] }
 
 export const NOTAS: Nota[] = [
   {
+    version: '0.5.0',
+    fecha: '2026-12-22',
+    cambios: [
+      'Nuevo juego: Draft de tripulación. Los invitados fichan personajes por turnos (en serpiente) para cada puesto de su tripulación y el chat vota la mejor.',
+      'Nuevo juego: Kaizokuodle en directo. El chat escribe personajes para adivinar el secreto y cada intento sale en OBS con sus pistas de colores y flechas.',
+      'Nuevo juego: Ordena la línea temporal. Personajes, arcos o islas que cada jugador ordena en el móvil por su primera aparición.',
+      'Nuevo juego: ¿Cuánto vale su recompensa? Cartel de Se busca; los móviles y el chat apuestan la cifra y gana quien más se acerque (sin pasarse, si quieres).',
+      'Perfil del streamer: tu nombre, logo, color y canales en el panel y en la página de los móviles.',
+      'Asistente de la primera vez (canal, OBS, qué juegos te interesan y tablet) y tutorial del panel. Se pueden volver a abrir desde Inicio → App.',
+    ],
+  },
+  {
     version: '0.4.0',
     fecha: '2026-12-22',
     cambios: [

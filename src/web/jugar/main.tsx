@@ -3,7 +3,10 @@ import { StrictMode, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import { limpiarNombre } from '../../shared/sala'
 import type { VistaPulsadorJugador } from '../../shared/juegos/pulsador'
-import { Adivina, Impostor } from './Cartas'
+import { Adivina, Impostor, Linea, Recompensa } from './Cartas'
+import { useColorPerfil } from '../comun/perfil'
+import type { VistaLineaJugador } from '../../shared/juegos/linea'
+import type { VistaRecompensaJugador } from '../../shared/juegos/recompensa'
 import type { VistaImpostorJugador } from '../../shared/juegos/impostor'
 import type { VistaAdivinaJugador } from '../../shared/juegos/adivina'
 import { guardarNombre, nombreGuardado, parametros, useJugador, type EstadoJugador } from './conexion'
@@ -70,8 +73,22 @@ function Pulsador({ v, jugar }: { v: VistaPulsadorJugador; jugar: (a: unknown) =
 
 function Sala({ nombre, cambiarNombre }: { nombre: string; cambiarNombre: () => void }) {
   const { vista, estado, jugar } = useJugador(nombre)
+  useColorPerfil(vista?.perfil?.color)
+  const p = vista?.perfil
   return (
     <main className="flex min-h-dvh flex-col p-5">
+      {p?.nombre && (
+        <div className="mb-3 flex items-center gap-2.5">
+          {p.logo && /^(https?:|app:)/.test(p.logo) ? <img src={p.logo.startsWith('app:') ? p.logo.slice(4) : p.logo} alt="" className="size-8 rounded" /> : <img src="logo.png" alt="" className="size-8" />}
+          <span className="font-display text-xl font-bold">{p.nombre}</span>
+          {(p.twitch || p.kick) && (
+            <span className="ml-auto flex gap-2 text-sm">
+              {p.twitch && <a className="text-niebla underline" href={`https://twitch.tv/${p.twitch}`} target="_blank" rel="noreferrer">Twitch</a>}
+              {p.kick && <a className="text-niebla underline" href={`https://kick.com/${p.kick}`} target="_blank" rel="noreferrer">Kick</a>}
+            </span>
+          )}
+        </div>
+      )}
       <header className="flex items-center gap-3 text-sm text-niebla">
         <span>
           {vista ? (
@@ -95,6 +112,10 @@ function Sala({ nombre, cambiarNombre }: { nombre: string; cambiarNombre: () => 
           <Pulsador v={vista.privada as VistaPulsadorJugador} jugar={jugar} />
         ) : vista.juego === 'impostor' && vista.privada ? (
           <Impostor v={vista.privada as VistaImpostorJugador} jugar={jugar} />
+        ) : vista.juego === 'linea' && vista.privada ? (
+          <Linea v={vista.privada as VistaLineaJugador} jugar={jugar} />
+        ) : vista.juego === 'recompensa' && vista.privada ? (
+          <Recompensa v={vista.privada as VistaRecompensaJugador} jugar={jugar} />
         ) : vista.juego === 'adivina' && vista.privada ? (
           <Adivina v={vista.privada as VistaAdivinaJugador} jugar={jugar} />
         ) : (

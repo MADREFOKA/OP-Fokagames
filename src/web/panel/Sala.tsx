@@ -62,7 +62,7 @@ export function Sala({ v, enviar }: { v: VistaControl; enviar: Enviar }) {
           </div>
         </div>
       ) : (
-        <p className="text-niebla">Ábrela para los juegos que usan el móvil (Pulsador, El impostor y Adivina el personaje).</p>
+        <p className="text-niebla">Ábrela para los juegos que usan el móvil (El impostor, Adivina el personaje, Ordena la línea temporal, ¿Cuánto vale su recompensa? y Pulsador).</p>
       )}
 
       {s.jugadores.length > 0 && (

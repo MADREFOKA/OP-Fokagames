@@ -3,6 +3,9 @@ import { StrictMode, useEffect, useState, type ButtonHTMLAttributes } from 'reac
 import { createRoot } from 'react-dom/client'
 import { PanelAdivina, PanelImpostor } from './Moviles'
 import { PanelOpening } from './Opening'
+import { PanelDraft, PanelLinea, PanelOdle, PanelRecompensa } from './Nuevos'
+import { Asistente, logoPerfil, Tutorial } from './Bienvenida'
+import { useColorPerfil } from '../comun/perfil'
 import type { VistaControl } from '../../shared/protocolo'
 import { guardarPin, useConexion, type EstadoConexion } from '../comun/conexion'
 import { Inicio } from './Inicio'
@@ -114,6 +117,15 @@ function Contenido({ v, estado, enviar }: { v: VistaControl; estado: EstadoConex
     setPagina('juego')
     enviar(null, { t: 'elegirJuego', id })
   }
+  useColorPerfil(v.perfil.color)
+  const local = ['127.0.0.1', 'localhost'].includes(location.hostname)
+  const [asistente, setAsistente] = useState(() => local && !v.primeraVez.asistente)
+  const [tour, setTour] = useState(false)
+  useEffect(() => {
+    const abrir = (e: Event) => ((e as CustomEvent).detail === 'tour' ? (elegir(null), setTour(true)) : setAsistente(true))
+    addEventListener('opf-bienvenida', abrir)
+    return () => removeEventListener('opf-bienvenida', abrir)
+  })
   const titulo = pagina === 'chat' ? 'Chat' : pagina === 'diseno' ? 'Diseño de OBS' : (activo?.nombre ?? 'Inicio')
   const grupos = GRUPOS.map((g) => ({ ...g, juegos: g.ids.map((id) => v.juegos.find((j) => j.id === id)).filter((j) => !!j) }))
   const sueltos = v.juegos.filter((j) => !GRUPOS.some((g) => g.ids.includes(j.id)))
@@ -122,12 +134,12 @@ function Contenido({ v, estado, enviar }: { v: VistaControl; estado: EstadoConex
     <div className="grid min-h-dvh grid-rows-[auto_1fr]">
       <header className="sticky top-0 z-40 flex h-13 items-center gap-4 border-b border-filo bg-mar/95 px-4 backdrop-blur">
         <button className="flex items-center gap-2.5" onClick={() => elegir(null)} aria-label="Ir a Inicio">
-          <img src="logo.png" alt="" className="size-7" />
-          <span className="font-display text-xl font-bold tracking-wide">OP-Fokagames</span>
+          <img src={logoPerfil(v.perfil)} alt="" className="size-7 object-contain" />
+          <span className="font-display text-xl font-bold tracking-wide">{v.perfil.nombre || 'OP-Fokagames'}</span>
         </button>
         <span className="h-5 w-px bg-filo" aria-hidden />
         <h1 className="truncate font-display text-xl font-semibold text-niebla">{titulo}</h1>
-        <div className="ml-auto flex items-center gap-2">
+        <div className="ml-auto flex items-center gap-2" data-tour="pilotos">
           <Piloto encendido={obs > 0} rojo titulo="Fuentes de navegador de OBS conectadas">
             {obs > 0 ? `OBS${obs > 1 ? ` ×${obs}` : ''}` : 'OBS sin conectar'}
           </Piloto>
@@ -144,14 +156,14 @@ function Contenido({ v, estado, enviar }: { v: VistaControl; estado: EstadoConex
       </header>
 
       <div className={`grid min-h-0 ${pagina === 'diseno' ? 'lg:grid-cols-[14.5rem_1fr]' : 'lg:grid-cols-[14.5rem_1fr_minmax(20rem,26rem)]'}`}>
-        <nav aria-label="Secciones" className="flex gap-1 overflow-x-auto border-b border-filo bg-tinta px-3 py-3 lg:sticky lg:top-13 lg:h-[calc(100dvh-3.25rem)] lg:flex-col lg:overflow-y-auto lg:border-r lg:border-b-0">
+        <nav aria-label="Secciones" data-tour="menu" className="flex gap-1 overflow-x-auto border-b border-filo bg-tinta px-3 py-3 lg:sticky lg:top-13 lg:h-[calc(100dvh-3.25rem)] lg:flex-col lg:overflow-y-auto lg:border-r lg:border-b-0">
           <BotonNav activo={pagina === 'juego' && v.juego === null} onClick={() => elegir(null)}>
             Inicio
           </BotonNav>
-          <BotonNav activo={verChat} onClick={() => setVerChat(true)}>
+          <BotonNav activo={verChat} onClick={() => setVerChat(true)} data-tour="chat">
             Chat
           </BotonNav>
-          <BotonNav activo={pagina === 'diseno'} onClick={() => setPagina('diseno')}>
+          <BotonNav activo={pagina === 'diseno'} onClick={() => setPagina('diseno')} data-tour="diseno">
             Diseño de OBS
           </BotonNav>
           {[...grupos, ...(sueltos.length ? [{ nombre: 'Otros', ids: [], juegos: sueltos }] : [])].map((g) =>
@@ -190,18 +202,36 @@ function Contenido({ v, estado, enviar }: { v: VistaControl; estado: EstadoConex
               {v.juego === 'impostor' && <PanelImpostor v={v} enviar={enviar} />}
               {v.juego === 'adivina' && <PanelAdivina v={v} enviar={enviar} />}
               {v.juego === 'opening' && <PanelOpening v={v} enviar={enviar} />}
+              {v.juego === 'draft' && <PanelDraft v={v} enviar={enviar} />}
+              {v.juego === 'odle' && <PanelOdle v={v} enviar={enviar} />}
+              {v.juego === 'linea' && <PanelLinea v={v} enviar={enviar} />}
+              {v.juego === 'recompensa' && <PanelRecompensa v={v} enviar={enviar} />}
             </>
           )}
           </div>
         </main>
 
         {pagina !== 'diseno' && (
-          <aside className="hidden border-l border-filo p-4 lg:block">
+          <aside className="hidden border-l border-filo p-4 lg:block" data-tour="previa">
             <VistaPrevia />
           </aside>
         )}
       </div>
       <Avisos avisos={v.sistema.avisos} />
+      {asistente && (
+        <Asistente
+          v={v}
+          enviar={enviar}
+          alCerrar={() => setAsistente(false)}
+          alAbrirJuego={(id) => elegir(id)}
+          alAbrirChat={() => setVerChat(true)}
+          alEmpezarTour={() => {
+            elegir(null)
+            setTour(true)
+          }}
+        />
+      )}
+      {tour && <Tutorial enviar={enviar} alCerrar={() => setTour(false)} />}
     </div>
   )
 }
@@ -209,9 +239,9 @@ function Contenido({ v, estado, enviar }: { v: VistaControl; estado: EstadoConex
 /** Grupos del menú lateral (por cómo se juega). */
 const GRUPOS = [
   { nombre: 'Concursos', ids: ['yonkoncurso', 'quizz', 'pasapalabra', 'davybackfight'] },
-  { nombre: 'Rankings', ids: ['top8', 'toplibre'] },
-  { nombre: 'Con los móviles', ids: ['impostor', 'adivina', 'pulsador'] },
-  { nombre: 'Con el chat', ids: ['opening', 'votacion'] },
+  { nombre: 'Rankings', ids: ['top8', 'toplibre', 'draft'] },
+  { nombre: 'Con los móviles', ids: ['impostor', 'adivina', 'linea', 'recompensa', 'pulsador'] },
+  { nombre: 'Con el chat', ids: ['opening', 'odle', 'votacion'] },
   { nombre: 'En pantalla', ids: ['fichas'] },
 ]
 
@@ -232,7 +262,7 @@ function BotonNav({ activo, children, ...p }: { activo: boolean } & ButtonHTMLAt
     <button
       {...p}
       aria-current={activo ? 'page' : undefined}
-      className={`relative flex h-9 shrink-0 items-center gap-2 rounded-md px-2.5 text-left text-[0.9375rem] font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-45 ${
+      className={`relative flex min-h-9 shrink-0 items-center gap-2 rounded-md px-2.5 py-1.5 text-left leading-tight text-[0.9375rem] font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-45 ${
         activo ? 'bg-tinta-2 text-papel before:absolute before:inset-y-1.5 before:left-0 before:w-[3px] before:rounded-full before:bg-sombrero' : 'text-niebla hover:bg-white/5 hover:text-papel'
       }`}
     >

@@ -4,6 +4,7 @@ import type { Enviar } from './main'
 import { Sala } from './Sala'
 import { Preguntas } from './Preguntas'
 import { Tapado } from './Tapado'
+import { SeccionPerfil } from './Bienvenida'
 import { Atajos, BotonVersion, CopiaSeguridad, Historial } from './Ajustes'
 
 function Copiar({ texto }: { texto: string }) {
@@ -44,7 +45,7 @@ function Indice() {
   const ir = (t: string) =>
     [...document.querySelectorAll<HTMLElement>('.ajustes-lista > section h2')].find((h) => h.textContent === t && !h.closest('dialog'))?.closest('section')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
   return (
-    <nav aria-label="Secciones de Inicio" className="flex flex-wrap gap-1.5">
+    <nav aria-label="Secciones de Inicio" data-tour="indice" className="flex flex-wrap gap-1.5">
       {secciones.map((t) => (
         <button key={t} onClick={() => ir(t)} className="h-8 rounded-md border border-filo px-2.5 text-[0.8125rem] font-medium text-niebla hover:border-white/20 hover:text-papel">
           {t}
@@ -107,6 +108,14 @@ function Actualizacion({ v, enviar }: { v: VistaControl; enviar: Enviar }) {
           Buscar sola al abrir la app (descarga en segundo plano y se instala al cerrarla)
         </label>
       )}
+      <div className="flex flex-wrap gap-2 pt-1">
+        <button className="boton" onClick={() => dispatchEvent(new CustomEvent('opf-bienvenida', { detail: 'asistente' }))}>
+          Abrir el asistente de inicio
+        </button>
+        <button className="boton" onClick={() => dispatchEvent(new CustomEvent('opf-bienvenida', { detail: 'tour' }))}>
+          Ver el tutorial del panel
+        </button>
+      </div>
     </section>
   )
 }
@@ -120,6 +129,8 @@ export function Inicio({ v, enviar }: { v: VistaControl; enviar: Enviar }) {
       <p className="text-niebla">Los juegos están en el menú de la izquierda. Aquí está lo que se configura una vez.</p>
       <Indice />
       <div className="ajustes-lista">
+
+      <SeccionPerfil v={v} enviar={enviar} />
 
       <Actualizacion v={v} enviar={enviar} />
 
