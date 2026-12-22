@@ -6,6 +6,11 @@ export type Nota = { version: string; fecha: string; cambios: string[] }
 
 export const NOTAS: Nota[] = [
   {
+    version: '0.3.2',
+    fecha: '2026-12-22',
+    cambios: ['En Inicio también salen tapados la dirección de la tablet, su QR y el PIN: se ven al pulsar encima y se tapan al volver a pulsar.'],
+  },
+  {
     version: '0.3.1',
     fecha: '2026-12-22',
     cambios: ['La dirección de la red local para los móviles sale tapada en los juegos: se ve al pulsar encima, para que no salga la IP en el directo.'],

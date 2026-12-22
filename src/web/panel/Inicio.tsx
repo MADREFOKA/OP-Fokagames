@@ -3,6 +3,7 @@ import type { InfoActualizacion, VistaControl } from '../../shared/protocolo'
 import type { Enviar } from './main'
 import { Sala } from './Sala'
 import { Preguntas } from './Preguntas'
+import { Tapado } from './Tapado'
 import { Atajos, BotonVersion, CopiaSeguridad, Historial } from './Ajustes'
 
 function Copiar({ texto }: { texto: string }) {
@@ -145,7 +146,9 @@ export function Inicio({ v, enviar }: { v: VistaControl; enviar: Enviar }) {
 
       <section className="panel grid gap-5 p-5 md:grid-cols-[auto_1fr]">
         {local ? (
-          <div className="size-44 rounded-xl bg-white p-2" dangerouslySetInnerHTML={{ __html: s.qrPanel }} aria-label="QR para abrir el panel en la tablet" role="img" />
+          <Tapado etiqueta="el QR de la tablet" bloque>
+            <div className="size-44 rounded-xl bg-white p-2" dangerouslySetInnerHTML={{ __html: s.qrPanel }} aria-label="QR para abrir el panel en la tablet" role="img" />
+          </Tapado>
         ) : null}
         <div className="space-y-3">
           <h2 className="font-display text-xl font-bold">Tablet o móvil del presentador</h2>
@@ -153,16 +156,28 @@ export function Inicio({ v, enviar }: { v: VistaControl; enviar: Enviar }) {
             <>
               <p className="text-niebla">Conéctalo a la misma wifi que este PC y escanea el QR, o abre:</p>
               <div className="flex items-center gap-2">
-                <code className="campo flex items-center overflow-x-auto whitespace-nowrap">{s.urlsPanel[0]}</code>
+                <Tapado etiqueta="la dirección del panel">
+                  <code className="campo flex items-center overflow-x-auto whitespace-nowrap">{s.urlsPanel[0]}</code>
+                </Tapado>
                 <Copiar texto={s.urlsPanel[0]} />
               </div>
-              {s.urlsPanel.length > 1 && <p className="text-sm text-niebla">Otras redes de este PC: {s.urlsPanel.slice(1).join(' · ')}</p>}
+              {s.urlsPanel.length > 1 && (
+                <p className="text-sm text-niebla">
+                  Otras redes de este PC: <Tapado etiqueta="las otras direcciones">{s.urlsPanel.slice(1).join(' · ')}</Tapado>
+                </p>
+              )}
             </>
           ) : (
             <p className="text-niebla">Este PC no está conectado a ninguna red.</p>
           )}
           <p>
-            PIN: <strong className="font-display text-2xl tracking-[0.25em] text-berry">{local ? s.pin : '••••••'}</strong>
+            PIN: {local ? (
+              <Tapado etiqueta="el PIN">
+                <strong className="font-display text-2xl tracking-[0.25em] text-berry">{s.pin}</strong>
+              </Tapado>
+            ) : (
+              <strong className="font-display text-2xl tracking-[0.25em] text-berry">••••••</strong>
+            )}
           </p>
           {local && (
             <button className="boton" onClick={() => confirm('Las tablets conectadas tendrán que volver a entrar. ¿Cambiar el PIN?') && enviar(null, { t: 'nuevoPin' })}>
