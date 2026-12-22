@@ -6,6 +6,17 @@ export type Nota = { version: string; fecha: string; cambios: string[] }
 
 export const NOTAS: Nota[] = [
   {
+    version: '0.4.0',
+    fecha: '2026-12-22',
+    cambios: [
+      'Panel con diseño nuevo, más limpio y de aplicación de escritorio: colores planos, la misma letra que el overlay de OBS y el menú agrupado por tipo de juego.',
+      'Arriba, pilotos de estado: OBS en rojo cuando está conectado (como el piloto de «en directo»), chat y tablets.',
+      'Inicio es una sola lista de ajustes con accesos directos a cada sección.',
+      'El QR, la dirección y el PIN tapados ocupan justo su recuadro, con un botón «Mostrar».',
+      'El editor de «Diseño de OBS» ya no cuenta como un OBS conectado.',
+    ],
+  },
+  {
     version: '0.3.2',
     fecha: '2026-12-22',
     cambios: ['En Inicio también salen tapados la dirección de la tablet, su QR y el PIN: se ven al pulsar encima y se tapan al volver a pulsar.'],
