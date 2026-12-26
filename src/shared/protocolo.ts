@@ -11,6 +11,7 @@ import type { InfoDatos } from './datos'
 import type { InfoBanco, TipoBanco } from './preguntas'
 import type { Caja, Diseno, Elemento, Tema } from './diseno'
 import type { Perfil, PrimeraVez } from './perfil'
+import type { Spoilers } from './spoilers'
 import type { EstadoSala } from './sala'
 
 export type Rol = 'control' | 'publica'
@@ -37,6 +38,7 @@ export type AccionSistema =
   | { t: 'disenoTema'; tema: Partial<Tema>; base?: boolean }
   | { t: 'perfil'; perfil: Partial<Perfil>; colorObs?: boolean }
   | { t: 'primeraVez'; hecho: Partial<PrimeraVez> }
+  | { t: 'spoilers'; spoilers: Partial<Spoilers> }
   | { t: 'disenoCaja'; juego: string; id: string; caja: Partial<Caja> }
   | { t: 'disenoReiniciar'; juego?: string; id?: string }
   | { t: 'probarMedio'; src: string }
@@ -94,6 +96,8 @@ export type Sistema = {
   actualizacion: InfoActualizacion
   /** Las últimas partidas (la más nueva al final). */
   historial: EntradaHistorial[]
+  /** Arcos (de los datos completos) para elegir el capítulo del modo sin spoilers. */
+  arcosSpoiler: { nombre: string; capFin: number }[]
   /** Teclas de los atajos; `fallidas`, las que otra app ya usa; `globales`, si funcionan con la app de fondo. */
   atajos: { teclas: Record<string, string>; fallidas: string[]; globales: boolean }
   /** Avisos recientes para el presentador (el más nuevo al final). */
@@ -113,6 +117,7 @@ export type VistaControl = {
   diseno: Diseno
   perfil: Perfil
   primeraVez: PrimeraVez
+  spoilers: Spoilers
 }
 
 export type VistaPublica = {

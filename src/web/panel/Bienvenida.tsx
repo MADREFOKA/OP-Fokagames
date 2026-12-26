@@ -369,3 +369,58 @@ export function Tutorial({ alCerrar, enviar }: { alCerrar: () => void; enviar: E
     </div>
   )
 }
+
+/* ───────────── Modo sin spoilers ───────────── */
+
+export function SeccionSpoilers({ v, enviar }: { v: VistaControl; enviar: Enviar }) {
+  const s = v.spoilers
+  const [cap, setCap] = useState(String(s.cap))
+  useEffect(() => setCap(String(s.cap)), [s.cap])
+  const poner = (x: Partial<typeof s>) => enviar(null, { t: 'spoilers', spoilers: x })
+  const arcoActual = [...v.sistema.arcosSpoiler].reverse().find((a) => a.capFin <= s.cap)
+  return (
+    <section className="panel space-y-3 p-5">
+      <div className="flex flex-wrap items-center gap-3">
+        <h2 className="font-display text-xl font-bold">Sin spoilers</h2>
+        <label className={`ml-auto flex items-center gap-2 rounded-md border px-3 py-1.5 text-sm font-semibold ${s.activo ? 'border-berry/50 bg-berry/10' : 'border-filo text-niebla'}`}>
+          <input type="checkbox" checked={s.activo} onChange={(e) => poner({ activo: e.target.checked })} />
+          {s.activo ? `Activado: hasta el capítulo ${s.cap}` : 'Desactivado'}
+        </label>
+      </div>
+      <p className="text-niebla">
+        Los juegos solo usan lo que se sabe hasta ese capítulo: personajes que ya han salido, y su recompensa, afiliación, fruta, haki y estado de entonces. También arcos, islas y barcos. Vale para el azar, el buscador, OBS y los móviles.
+      </p>
+      <div className="flex flex-wrap items-end gap-3">
+        <label className="flex flex-col gap-1">
+          <span className="etiqueta">Hasta el capítulo</span>
+          <input
+            className="campo w-28"
+            type="number"
+            min={1}
+            max={2000}
+            value={cap}
+            onChange={(e) => setCap(e.target.value)}
+            onBlur={() => Number(cap) !== s.cap && poner({ cap: Number(cap) })}
+            onKeyDown={(e) => e.key === 'Enter' && (e.target as HTMLInputElement).blur()}
+          />
+        </label>
+        {v.sistema.arcosSpoiler.length > 0 && (
+          <label className="flex flex-col gap-1">
+            <span className="etiqueta">O hasta el final de un arco</span>
+            <select className="campo w-auto" value={arcoActual?.capFin === s.cap ? String(s.cap) : ''} onChange={(e) => e.target.value && poner({ cap: Number(e.target.value) })}>
+              <option value="">Elige un arco…</option>
+              {v.sistema.arcosSpoiler.map((a) => (
+                <option key={a.nombre} value={a.capFin}>
+                  {a.nombre} (cap. {a.capFin})
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
+      </div>
+      <p className="text-sm text-niebla">
+        Las preguntas de tus CSV (Yonkoncurso, Quizz, Pasapalabra, Davy Back Fight) no llevan capítulo, así que no se filtran: revísalas tú. Lo que ya estaba en pantalla al activarlo no cambia hasta la siguiente ronda.
+      </p>
+    </section>
+  )
+}

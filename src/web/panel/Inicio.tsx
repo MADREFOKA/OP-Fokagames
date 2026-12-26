@@ -4,7 +4,7 @@ import type { Enviar } from './main'
 import { Sala } from './Sala'
 import { Preguntas } from './Preguntas'
 import { Tapado } from './Tapado'
-import { SeccionPerfil } from './Bienvenida'
+import { SeccionPerfil, SeccionSpoilers } from './Bienvenida'
 import { Atajos, BotonVersion, CopiaSeguridad, Historial } from './Ajustes'
 
 function Copiar({ texto }: { texto: string }) {
@@ -131,6 +131,8 @@ export function Inicio({ v, enviar }: { v: VistaControl; enviar: Enviar }) {
       <div className="ajustes-lista">
 
       <SeccionPerfil v={v} enviar={enviar} />
+
+      <SeccionSpoilers v={v} enviar={enviar} />
 
       <Actualizacion v={v} enviar={enviar} />
 

@@ -10,7 +10,7 @@ import { ElegirMedio, urlMedio } from './Medios'
 
 /** Buscador de personajes de los datos (con escribir a mano si no está). */
 export function Buscador({ v, alElegir, placeholder = 'Buscar personaje…', soloDatos = false }: { v: VistaControl; alElegir: (x: ItemTop & { id?: number }) => void; placeholder?: string; soloDatos?: boolean }) {
-  const { indice } = useDatos(v.sistema.datos.generado)
+  const { indice } = useDatos(`${v.sistema.datos.generado}|${v.spoilers.activo ? v.spoilers.cap : 0}`)
   const [q, setQ] = useState('')
   const r = useMemo(() => buscar(indice, q, { tipos: ['personaje'], max: 8 }), [indice, q])
   const elegir = (x: ItemTop & { id?: number }) => {
@@ -67,7 +67,7 @@ function Titulo({ valor, onGuardar, placeholder }: { valor: string; onGuardar: (
 
 /** Personajes al azar de los datos, con un tope de dificultad para no sacar secundarios imposibles. */
 function AlAzar({ v, n, alElegir }: { v: VistaControl; n: number; alElegir: (l: ItemTop[]) => void }) {
-  const { datos } = useDatos(v.sistema.datos.generado)
+  const { datos } = useDatos(`${v.sistema.datos.generado}|${v.spoilers.activo ? v.spoilers.cap : 0}`)
   const [max, setMax] = useState(2)
   const [cuantos, setCuantos] = useState(n || 8)
   const sacar = () => {

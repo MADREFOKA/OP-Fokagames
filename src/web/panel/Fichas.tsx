@@ -16,7 +16,7 @@ const TIPOS: { id: TipoFicha | null; nombre: string }[] = [
 
 export function PanelFichas({ v, enviar }: { v: VistaControl; enviar: Enviar }) {
   const e = v.control.fichas as VistaFichas | undefined
-  const { indice } = useDatos(v.sistema.datos.generado)
+  const { indice } = useDatos(`${v.sistema.datos.generado}|${v.spoilers.activo ? v.spoilers.cap : 0}`)
   const [q, setQ] = useState('')
   const [tipo, setTipo] = useState<TipoFicha | null>(null)
   const [rotulo, setRotulo] = useState(e?.rotulo ?? '')

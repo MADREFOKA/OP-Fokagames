@@ -6,6 +6,14 @@ export type Nota = { version: string; fecha: string; cambios: string[] }
 
 export const NOTAS: Nota[] = [
   {
+    version: '0.6.0',
+    fecha: '2026-12-26',
+    cambios: [
+      'Modo sin spoilers (Inicio → Sin spoilers): eliges hasta qué capítulo o el final de qué arco, y todos los juegos usan solo lo que se sabe hasta ahí. Personajes que ya han salido, y su recompensa, afiliación, fruta, haki y estado de entonces; también arcos, islas y barcos.',
+      'Arriba del panel se ve «Sin spoilers · cap. X» mientras está activado.',
+    ],
+  },
+  {
     version: '0.5.0',
     fecha: '2026-12-22',
     cambios: [
