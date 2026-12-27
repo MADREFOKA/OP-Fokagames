@@ -140,6 +140,11 @@ function Contenido({ v, estado, enviar }: { v: VistaControl; estado: EstadoConex
         <span className="h-5 w-px bg-filo" aria-hidden />
         <h1 className="truncate font-display text-xl font-semibold text-niebla">{titulo}</h1>
         <div className="ml-auto flex items-center gap-2" data-tour="pilotos">
+          {v.spoilers.activo && (
+            <button onClick={() => elegir(null)} title="Modo sin spoilers (en Inicio)">
+              <span className="flex h-7 items-center gap-2 rounded-md border border-berry/50 bg-berry/10 px-2.5 text-[0.8125rem] font-semibold">Sin spoilers · cap. {v.spoilers.cap}</span>
+            </button>
+          )}
           <Piloto encendido={obs > 0} rojo titulo="Fuentes de navegador de OBS conectadas">
             {obs > 0 ? `OBS${obs > 1 ? ` ×${obs}` : ''}` : 'OBS sin conectar'}
           </Piloto>

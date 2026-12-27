@@ -1,3 +1,4 @@
+import type { Datos } from '../../shared/datos'
 /** Arranca el núcleo: configuración, datos, motor y servidor. Lo usan Electron y el modo sin ventana. */
 import { mkdirSync, readdirSync, writeFileSync } from 'node:fs'
 import { networkInterfaces } from 'node:os'
@@ -11,6 +12,7 @@ import { cofreSinCifrar, type Cofre } from '../chat/cofre'
 import { Ajustes, escribirJson, leerJson, leerPeer, nuevoPin } from './config'
 import { BancoPreguntas } from './banco'
 import { Historial } from './historial'
+import { arcosParaElegir } from '../../shared/spoilers'
 import { AJUSTES_COPIA, crearCopia, escribirArchivos, leerCopia } from './copia'
 import { atajo, limpiarTecla } from '../../shared/atajos'
 import { limpiarAtajos } from './config'
@@ -75,6 +77,7 @@ export async function arrancar(o: OpcionesApp) {
   const almacen = new Almacen(o.dir, o.datosIncluidos)
   almacen.cargarLocal()
   let datosJson = JSON.stringify(almacen.datos)
+  let jsonVisible: { d: Datos; j: string } | null = null
 
   const dirUsuario = o.dirUsuario ?? o.dir
   const banco = new BancoPreguntas(join(dirUsuario, 'Preguntas'))
@@ -219,6 +222,7 @@ export async function arrancar(o: OpcionesApp) {
     carpetas: { usuario: dirUsuario, preguntas: banco.carpeta, medios: dirMedios },
     actualizacion: { ...(o.actualizador?.info() ?? { estado: 'no-disponible' }), auto: ajustes.valor.actualizarSola },
     historial: historial.entradas.slice(-100),
+    arcosSpoiler: arcosParaElegir(almacen.datos),
     atajos: { teclas: ajustes.valor.atajos, fallidas: teclasFallidas, globales: !!o.teclas },
     avisos,
   })
@@ -274,7 +278,13 @@ export async function arrancar(o: OpcionesApp) {
     dirWeb: o.dirWeb,
     puerto: ajustes.valor.puerto,
     pin: () => ajustes.valor.pin,
-    datosJson: () => datosJson,
+    // En modo sin spoilers, el panel también recibe solo los datos de ese capítulo (buscador, al azar…).
+    datosJson: () => {
+      const d = motor.datosVisibles()
+      if (d === almacen.datos) return datosJson
+      if (jsonVisible?.d !== d) jsonVisible = { d, j: JSON.stringify(d) }
+      return jsonVisible.j
+    },
     vistaPara,
     alMensaje: (_c, m: Extract<MensajeCliente, { t: 'accion' }>) => {
       motor.aplicar(typeof m.juego === 'string' ? m.juego : null, m.a)

@@ -1,3 +1,4 @@
+import { datosEnCap, limpiarSpoilers, type Spoilers } from '../../shared/spoilers'
 import { limpiarPerfil, limpiarPrimeraVez, type Perfil, type PrimeraVez } from '../../shared/perfil'
 /**
  * Motor de juego: guarda el estado de todos los juegos y aplica las acciones. Es la única fuente de verdad;
@@ -19,6 +20,7 @@ export type EstadoApp = {
   diseno: Diseno
   perfil: Perfil
   primeraVez: PrimeraVez
+  spoilers: Spoilers
   /** Para escuchar o ver en OBS un sonido o animación desde el panel. */
   prueba?: { src: string; n: number } | null
 }
@@ -61,7 +63,17 @@ export class Motor {
     const juegos: Record<string, unknown> = {}
     for (const [id, e] of Object.entries(g.juegos ?? {})) if (this.modulos.has(id)) juegos[id] = e
     const juego = g.juego && this.modulos.has(g.juego) ? g.juego : null
-    return { juego, juegos, diseno: limpiarDiseno(g.diseno), perfil: limpiarPerfil(g.perfil), primeraVez: limpiarPrimeraVez(g.primeraVez), prueba: null }
+    return { juego, juegos, diseno: limpiarDiseno(g.diseno), perfil: limpiarPerfil(g.perfil), primeraVez: limpiarPrimeraVez(g.primeraVez), spoilers: limpiarSpoilers(g.spoilers), prueba: null }
+  }
+
+  private memo: { d: Datos; cap: number; r: Datos } | null = null
+  /** Los datos que ven los juegos: los completos o, en modo sin spoilers, los de ese capítulo. */
+  datosVisibles(): Datos {
+    const d = this.o.datos()
+    const s = this.estado.spoilers
+    if (!s.activo) return d
+    if (this.memo?.d !== d || this.memo.cap !== s.cap) this.memo = { d, cap: s.cap, r: datosEnCap(d, s.cap) }
+    return this.memo.r
   }
 
   /** Recupera juegos y diseño de una copia de seguridad (la sala de ahora se queda como está). */
@@ -71,7 +83,7 @@ export class Motor {
   }
 
   private ctx(): Contexto {
-    return { datos: this.o.datos(), ahora: (this.o.ahora ?? Date.now)(), azar: this.o.azar ?? Math.random, sala: this.estado.sala, preguntas: this.o.preguntas?.() ?? BANCO_VACIO }
+    return { datos: this.datosVisibles(), ahora: (this.o.ahora ?? Date.now)(), azar: this.o.azar ?? Math.random, sala: this.estado.sala, preguntas: this.o.preguntas?.() ?? BANCO_VACIO }
   }
 
   private estadoDe(id: string) {
@@ -192,6 +204,13 @@ export class Motor {
         // El color del perfil es también el acento de OBS, si se pide.
         const diseno = a.colorObs && perfil.color !== this.estado.diseno.tema.acento ? { ...this.estado.diseno, tema: limpiarTema({ acento: perfil.color }, this.estado.diseno.tema) } : this.estado.diseno
         this.estado = { ...this.estado, perfil, diseno }
+        this.avisar()
+        return true
+      }
+      case 'spoilers': {
+        const s = limpiarSpoilers(a.spoilers, this.estado.spoilers)
+        if (s.activo === this.estado.spoilers.activo && s.cap === this.estado.spoilers.cap) return false
+        this.estado = { ...this.estado, spoilers: s }
         this.avisar()
         return true
       }
@@ -330,7 +349,7 @@ export class Motor {
     const ctx = this.ctx()
     const control: Record<string, unknown> = {}
     for (const [id, e] of Object.entries(this.estado.juegos)) control[id] = this.modulos.get(id)!.control(e, ctx)
-    return { rol: 'control', ahora: ctx.ahora, juego: this.estado.juego, juegos: CATALOGO, control, sistema, sala: this.estado.sala, diseno: this.estado.diseno, perfil: this.estado.perfil, primeraVez: this.estado.primeraVez }
+    return { rol: 'control', ahora: ctx.ahora, juego: this.estado.juego, juegos: CATALOGO, control, sistema, sala: this.estado.sala, diseno: this.estado.diseno, perfil: this.estado.perfil, primeraVez: this.estado.primeraVez, spoilers: this.estado.spoilers }
   }
 
   vistaPublica(): VistaPublica {
