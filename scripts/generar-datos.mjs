@@ -239,7 +239,7 @@ mkdirSync('datos', { recursive: true })
 writeFileSync('datos/datos.json', JSON.stringify(datos))
 console.log(
   `[datos] personajes ${personajes.length}, frutas ${frutas.length}, roscos ${roscos.length}, ` +
-    `sagas ${sagas.length}, arcos ${arcos.length}, islas ${islas.length}, barcos ${barcos.length}`,
+    `sagas ${sagas.length}, arcos ${arcos.length}, islas ${islas.length}, barcos ${barcos.length}, armas ${armas.length}`,
 )
 if (personajes.length < Number(process.env.OPF_MIN_PERSONAJES ?? 100)) {
   console.error('[datos] Hay muy pocos personajes: algo va mal, no se publica.')
