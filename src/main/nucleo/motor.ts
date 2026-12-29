@@ -131,7 +131,21 @@ export class Motor {
     const ctx = this.ctx()
     const cuando = m.proximoCambio(this.estadoDe(id!), ctx)
     if (cuando === null) return
-    this.reloj = setTimeout(() => this.avisar(), Math.max(0, cuando - ctx.ahora) + 30)
+    this.reloj = setTimeout(() => {
+      // Si el juego cambia su estado al vencer el tiempo, se guarda como cualquier otro cambio.
+      if (m.vencer && this.estado.juego === id) {
+        const c = this.ctx()
+        const antes = this.estadoDe(id!)
+        let despues: unknown = antes
+        try {
+          despues = m.vencer(antes, c)
+        } catch (err) {
+          console.error(`[motor] ${id} falló al vencer el tiempo:`, err)
+        }
+        if (despues !== antes) return this.poner(id!, antes, despues, c)
+      }
+      this.avisar()
+    }, Math.max(0, cuando - ctx.ahora) + 30)
   }
 
   /** Un mensaje del chat: lo recibe el juego activo, si le interesa. */

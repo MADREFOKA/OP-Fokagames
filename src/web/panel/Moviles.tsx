@@ -210,9 +210,23 @@ export function PanelAdivina({ v, enviar }: { v: VistaControl; enviar: Enviar })
                     </button>
                   </>
                 )}
+                <button className="boton min-h-8 px-2 text-sm" onClick={() => confirm(`¿Quitar a ${j.nombre} de la partida?`) && a({ t: 'quitar', i })} title="Quitar de la partida" aria-label={`Quitar a ${j.nombre}`}>
+                  ✕
+                </button>
               </li>
             ))}
           </ul>
+        )}
+        {e.fuera.length > 0 && (
+          <div className="flex flex-wrap items-center gap-2 rounded-lg border border-filo p-3 text-sm">
+            <span className="text-niebla">En la sala pero fuera de la partida:</span>
+            {e.fuera.map((j) => (
+              <button key={j.id} className="boton min-h-8 px-2.5 text-sm" onClick={() => a({ t: 'anadir', id: j.id })}>
+                Añadir a {j.nombre}
+              </button>
+            ))}
+            <span className="text-xs text-niebla">(también pueden unirse ellos desde el móvil)</span>
+          </div>
         )}
         <p className="text-sm text-niebla">
           Cada móvil enseña los personajes de los demás, nunca el suyo. Desde el móvil se pueden ocultar los ya acertados y pulsar «¡He acertado el mío!».

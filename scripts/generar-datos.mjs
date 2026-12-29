@@ -139,6 +139,10 @@ LEFT JOIN capitulo c ON c.id = b.primera_aparicion_cap
 ORDER BY b.id
 `
 
+// Armas y objetos con nombre (Wado Ichimonji, Kabuto…). Con to_jsonb para no depender de los nombres exactos de
+// las columnas; si la tabla no se puede leer, se publica sin ellas.
+const SQL_ARMAS = /* sql */ `SELECT to_jsonb(a) AS x FROM arma a ORDER BY a.id`
+
 const num = (v) => (v === null || v === undefined ? null : Number(v))
 const txt = (v) => (v === null || v === undefined || String(v).trim() === '' ? null : String(v).trim())
 
@@ -219,14 +223,23 @@ const barcos = (await pool.query(SQL_BARCOS)).rows.map((r) => ({
   id: Number(r.id), nombre: r.nombre, tipo: r.tipo, afiliacion: r.afiliacion, capitanId: num(r.capitan_id),
   capitan: r.capitan, debutCap: num(r.debut_cap), imagen: txt(r.imagen_url), jollyRoger: txt(r.jolly_roger_url),
 }))
+const armas = (await opcional(SQL_ARMAS))
+  .map(({ x }) => ({
+    id: Number(x.id),
+    nombre: txt(x.nombre),
+    tipo: txt(x.tipo),
+    imagen: txt(x.imagen_url ?? x.imagen),
+    meito: String(x.es_meito ?? '') === 'true',
+  }))
+  .filter((a) => a.nombre)
 await pool.end()
 
-const datos = { generado: new Date().toISOString(), personajes, frutas, roscos, sagas, arcos, islas, barcos }
+const datos = { generado: new Date().toISOString(), personajes, frutas, roscos, sagas, arcos, islas, barcos, armas }
 mkdirSync('datos', { recursive: true })
 writeFileSync('datos/datos.json', JSON.stringify(datos))
 console.log(
   `[datos] personajes ${personajes.length}, frutas ${frutas.length}, roscos ${roscos.length}, ` +
-    `sagas ${sagas.length}, arcos ${arcos.length}, islas ${islas.length}, barcos ${barcos.length}`,
+    `sagas ${sagas.length}, arcos ${arcos.length}, islas ${islas.length}, barcos ${barcos.length}, armas ${armas.length}`,
 )
 if (personajes.length < Number(process.env.OPF_MIN_PERSONAJES ?? 100)) {
   console.error('[datos] Hay muy pocos personajes: algo va mal, no se publica.')

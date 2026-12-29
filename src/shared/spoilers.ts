@@ -65,6 +65,8 @@ export function datosEnCap(d: Datos, cap: number): Datos {
     sagas,
     islas: d.islas.filter((i) => hasta(i.debutCap, cap)),
     barcos: d.barcos.filter((b) => hasta(b.debutCap, cap)).map((b) => (b.capitanId !== null && !ids.has(b.capitanId) ? { ...b, capitanId: null, capitan: null } : b)),
+    // Las armas no llevan capítulo: en modo sin spoilers no salen.
+    armas: [],
     frutas: d.frutas.filter((f) => f.desde === null || f.desde <= cap).map((f) => ({ ...f, usuarios: f.usuarios.filter((u) => ids.has(u)) })),
   }
 }

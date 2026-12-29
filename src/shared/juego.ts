@@ -51,6 +51,8 @@ export type ModuloJuego<E = unknown, A = unknown> = {
   reiniciar?: (e: E) => E
   /** Opcional: cuándo cambia sola la vista (fin de una cuenta atrás), para avisar a las pantallas a tiempo. */
   proximoCambio?: (e: E, ctx: Contexto) => number | null
+  /** Opcional: qué cambia en el estado cuando llega `proximoCambio` (p. ej. explota la bomba). */
+  vencer?: (e: E, ctx: Contexto) => E
 }
 
 export const definirJuego = <E, A>(m: ModuloJuego<E, A>) => m as unknown as ModuloJuego

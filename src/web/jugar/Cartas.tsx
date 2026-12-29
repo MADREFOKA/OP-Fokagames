@@ -1,7 +1,11 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import type { VistaImpostorJugador } from '../../shared/juegos/impostor'
 import type { VistaAdivinaJugador } from '../../shared/juegos/adivina'
 import type { VistaLineaJugador } from '../../shared/juegos/linea'
+import { todosIguales, type VistaIntJugador } from '../../shared/juegos/interrogatorio'
+import type { VistaCodigoJugador } from '../../shared/juegos/codigo'
+import { ETIQUETA_TIPO, ICONO_TIPO } from '../comun/tipos'
+import type { VistaBombaJugador } from '../../shared/juegos/bomba'
 import { leerCantidad, type VistaRecompensaJugador } from '../../shared/juegos/recompensa'
 
 type Mini = { nombre: string; imagen: string | null }
@@ -123,7 +127,12 @@ export function Adivina({ v, jugar }: { v: VistaAdivinaJugador; jugar: (a: unkno
     return (
       <div className="space-y-2">
         <p className="font-display text-2xl font-bold">Adivina el personaje</p>
-        <p className="text-niebla">{v.fase === 'lobby' ? 'Esperando a que el presentador reparta los personajes…' : 'Esta partida ya ha empezado. Entras en la siguiente.'}</p>
+        <p className="text-niebla">{v.fase === 'lobby' ? 'Esperando a que el presentador reparta los personajes…' : v.puedeUnirse ? 'La partida ya ha empezado, pero puedes entrar: te tocará un personaje.' : 'Esta partida ya ha empezado. Entras en la siguiente.'}</p>
+        {v.puedeUnirse && (
+          <button className="boton boton-principal w-full py-3 text-lg" onClick={() => jugar({ t: 'unirme' })}>
+            Unirme a la partida
+          </button>
+        )}
       </div>
     )
   const ocultos = v.otros.filter((o) => o.oculto).length
@@ -185,6 +194,7 @@ export function Adivina({ v, jugar }: { v: VistaAdivinaJugador; jugar: (a: unkno
           </ul>
         </div>
       )}
+      {v.fase === 'jugando' && <Cuaderno notas={v.notas} jugar={jugar} />}
     </div>
   )
 }
@@ -282,6 +292,379 @@ export function Recompensa({ v, jugar }: { v: VistaRecompensaJugador; jugar: (a:
           <p className={v.gano ? 'font-bold text-acierto' : 'text-niebla'}>{v.gano ? '¡Has sido el que más se ha acercado!' : v.mia ? `Dijiste ${v.mia.toLocaleString('es-ES')} ฿` : 'No apostaste'}</p>
           <p className="text-sm text-niebla">Llevas {v.puntos} {v.puntos === 1 ? "punto" : "puntos"}.</p>
         </div>
+      )}
+    </div>
+  )
+}
+
+/* ───────────── Cuaderno de preguntas (Adivina el personaje) ───────────── */
+
+const TEXTO_R = { si: 'Sí', no: 'No', nose: 'No se sabe' } as const
+const COLOR_R = { si: 'bg-acierto/20 text-acierto', no: 'bg-fallo/20 text-fallo', nose: 'bg-white/10 text-niebla' } as const
+
+/** Las preguntas que has hecho y lo que te han respondido. Lo escribes tú: la app no responde nada. */
+function Cuaderno({ notas, jugar }: { notas: { p: string; r: 'si' | 'no' | 'nose' }[]; jugar: (a: unknown) => void }) {
+  const [p, setP] = useState('')
+  const apuntar = (r: 'si' | 'no' | 'nose') => {
+    if (!p.trim()) return
+    jugar({ t: 'nota', p, r })
+    setP('')
+  }
+  return (
+    <section className="panel space-y-3 p-4 text-left">
+      <h2 className="font-display text-xl font-bold">Mis preguntas</h2>
+      {notas.length > 0 && (
+        <ol className="space-y-1.5">
+          {notas.map((n, i) => (
+            <li key={i} className="flex items-center gap-2">
+              <span className="min-w-0 flex-1 text-sm">{n.p}</span>
+              <button
+                className={`shrink-0 rounded px-2 py-1 text-xs font-bold ${COLOR_R[n.r]}`}
+                onClick={() => jugar({ t: 'cambiarNota', i, r: n.r === 'si' ? 'no' : n.r === 'no' ? 'nose' : 'si' })}
+                title="Cambiar la respuesta"
+              >
+                {TEXTO_R[n.r]}
+              </button>
+              <button className="shrink-0 px-1 text-niebla" onClick={() => jugar({ t: 'borrarNota', i })} aria-label={`Borrar «${n.p}»`}>
+                ✕
+              </button>
+            </li>
+          ))}
+        </ol>
+      )}
+      <input className="campo" value={p} maxLength={140} placeholder="¿Sale antes del time skip?" onChange={(e) => setP(e.target.value)} aria-label="Pregunta" />
+      <div className="grid grid-cols-3 gap-2">
+        {(['si', 'no', 'nose'] as const).map((r) => (
+          <button key={r} className="boton" disabled={!p.trim()} onClick={() => apuntar(r)}>
+            {TEXTO_R[r]}
+          </button>
+        ))}
+      </div>
+      <p className="text-xs text-niebla">Escribe la pregunta y pulsa lo que te han respondido. Solo lo ves tú.</p>
+    </section>
+  )
+}
+
+/* ───────────── El interrogatorio ───────────── */
+
+export function Interrogatorio({ v, jugar }: { v: VistaIntJugador; jugar: (a: unknown) => void }) {
+  const [q, setQ] = useState('')
+  const [libre, setLibre] = useState('')
+  const [pregunta, setPregunta] = useState('')
+  const [quienAcerto, setQuienAcerto] = useState('')
+  useEffect(() => {
+    const t = setTimeout(() => q.trim().length >= 2 && jugar({ t: 'buscar', q }), 250)
+    return () => clearTimeout(t)
+  }, [q]) // eslint-disable-line react-hooks/exhaustive-deps
+  if (v.fase === 'lobby' || !v.enPartida)
+    return (
+      <div className="space-y-2">
+        <p className="font-display text-2xl font-bold">El interrogatorio</p>
+        <p className="text-niebla">{v.fase === 'lobby' ? 'Esperando a que el presentador empiece…' : v.puedeUnirse ? 'La partida ya ha empezado, pero puedes entrar eligiendo tu personaje.' : 'Esta partida ya ha empezado. Entras en la siguiente.'}</p>
+        {v.puedeUnirse && (
+          <button className="boton boton-principal w-full py-3 text-lg" onClick={() => jugar({ t: 'unirme' })}>
+            Unirme a la partida
+          </button>
+        )}
+      </div>
+    )
+  const demas = v.jugadores.filter((j) => !j.yo)
+  const yo = v.jugadores.find((j) => j.yo)!
+  const fin = v.fase === 'fin'
+  // Elegir personaje (mientras no te lo hayan acertado).
+  if (!v.miPersonaje)
+    return (
+      <div className="w-full max-w-sm space-y-3 text-left">
+        <p className="font-display text-2xl font-bold">Elige tu personaje</p>
+        <p className="text-sm text-niebla">Los demás tendrán que adivinarlo. Nadie más lo ve.</p>
+        <input className="campo" value={q} placeholder="Buscar personaje…" onChange={(e) => setQ(e.target.value)} aria-label="Buscar personaje" />
+        <ul className="space-y-1">
+          {v.busqueda.map((p) => (
+            <li key={p.nombre}>
+              <button className="panel flex w-full items-center gap-2 p-2 text-left" onClick={() => jugar({ t: 'elegir', nombre: p.nombre, imagen: p.imagen })}>
+                {p.imagen ? <img src={p.imagen} alt="" className="size-10 rounded object-cover object-top" /> : <span className="size-10 rounded bg-white/5" />}
+                <span className="font-semibold">{p.nombre}</span>
+              </button>
+            </li>
+          ))}
+        </ul>
+        <div className="flex gap-2">
+          <input className="campo" value={libre} placeholder="O escríbelo tal cual" onChange={(e) => setLibre(e.target.value)} aria-label="Personaje escrito a mano" />
+          <button className="boton" disabled={!libre.trim()} onClick={() => jugar({ t: 'elegir', nombre: libre })}>
+            Elegir
+          </button>
+        </div>
+        <button className="text-sm text-niebla underline" onClick={() => jugar({ t: 'azar' })}>
+          Que me toque uno al azar
+        </button>
+      </div>
+    )
+  return (
+    <div className="w-full max-w-md space-y-4 text-left">
+      <div className="panel flex items-center gap-3 p-3">
+        {v.miPersonaje.imagen ? <img src={v.miPersonaje.imagen} alt="" className="size-16 rounded object-cover object-top" /> : <span className="grid size-16 place-items-center rounded bg-white/5 text-2xl">?</span>}
+        <div className="min-w-0 flex-1">
+          <p className="etiqueta">Tu personaje (los demás no lo ven)</p>
+          <p className="truncate font-display text-xl font-bold">{v.miPersonaje.nombre}</p>
+          <p className="text-sm text-niebla">{yo.acertadoPor ? `Te lo ha acertado ${yo.acertadoPor}` : `Llevas ${yo.puntos} ${yo.puntos === 1 ? 'punto' : 'puntos'}`}</p>
+        </div>
+      </div>
+
+      {!fin && (
+        <p className={`rounded-lg px-3 py-2 text-center ${v.meToca ? 'bg-sombrero/15 font-bold text-papel' : 'text-niebla'}`}>
+          {v.meToca ? (v.extra ? '¡Te toca, con pregunta extra!' : 'Te toca preguntar') : `Pregunta ${v.jugadores[v.turno ?? -1]?.nombre ?? '…'}`}
+        </p>
+      )}
+
+      <div className="grid grid-cols-3 gap-2">
+        {demas.map((j) => (
+          <div key={j.id} className={`panel p-1.5 text-center ${j.acertadoPor ? 'ring-1 ring-acierto' : ''}`}>
+            {j.personaje?.imagen ? <img src={j.personaje.imagen} alt="" className="aspect-square w-full rounded object-cover object-top" /> : <div className="grid aspect-square w-full place-items-center rounded bg-white/5 font-display text-3xl text-niebla">?</div>}
+            <p className="mt-1 truncate text-sm font-semibold">{j.personaje?.nombre ?? (j.elegido ? '???' : 'eligiendo…')}</p>
+            <p className="truncate text-xs text-niebla">{j.nombre}</p>
+          </div>
+        ))}
+      </div>
+
+      {!fin && !yo.acertadoPor && (
+        <div className="panel space-y-2 p-3">
+          <p className="text-sm">¿Te han acertado el personaje?</p>
+          <div className="flex gap-2">
+            <select className="campo" value={quienAcerto} onChange={(e) => setQuienAcerto(e.target.value)} aria-label="Quién lo ha acertado">
+              <option value="">¿Quién?</option>
+              {demas.map((j) => (
+                <option key={j.id} value={j.id}>
+                  {j.nombre}
+                </option>
+              ))}
+            </select>
+            <button className="boton boton-principal shrink-0" disabled={!quienAcerto} onClick={() => quienAcerto && confirm('¿Seguro? Se destapa tu personaje para todos.') && jugar({ t: 'meHanAcertado', por: quienAcerto })}>
+              Me lo han acertado
+            </button>
+          </div>
+        </div>
+      )}
+      {!fin && yo.acertadoPor && (
+        <button className="text-sm text-niebla underline" onClick={() => jugar({ t: 'meHanAcertado', por: null })}>
+          Me he equivocado: no lo habían acertado
+        </button>
+      )}
+
+      <section className="panel space-y-3 p-4">
+        <h2 className="font-display text-xl font-bold">Mis preguntas</h2>
+        <ol className="space-y-2">
+          {v.notas.map((n, i) => {
+            const iguales = todosIguales(n, demas.map((j) => j.id))
+            return (
+              <li key={i} className="rounded-lg border border-filo p-2">
+                <div className="flex items-start gap-2">
+                  <span className="min-w-0 flex-1 text-sm font-semibold">{n.p}</span>
+                  <button className="px-1 text-niebla" onClick={() => jugar({ t: 'borrarNota', i })} aria-label={`Borrar «${n.p}»`}>
+                    ✕
+                  </button>
+                </div>
+                <ul className="mt-1.5 space-y-1">
+                  {demas.map((j) => (
+                    <li key={j.id} className="flex items-center gap-2 text-sm">
+                      <span className="min-w-0 flex-1 truncate text-niebla">{j.nombre}</span>
+                      {(['si', 'no', 'nose'] as const).map((r) => (
+                        <button
+                          key={r}
+                          onClick={() => jugar({ t: 'respuesta', i, quien: j.id, r })}
+                          className={`rounded px-2 py-0.5 text-xs font-bold ${n.r[j.id] === r ? COLOR_R[r] : 'text-niebla ring-1 ring-filo'}`}
+                          aria-pressed={n.r[j.id] === r}
+                        >
+                          {r === 'nose' ? '?' : TEXTO_R[r]}
+                        </button>
+                      ))}
+                    </li>
+                  ))}
+                </ul>
+                {iguales && v.meToca && <p className="mt-1 text-xs text-berry">Todos han respondido lo mismo: tienes pregunta extra.</p>}
+              </li>
+            )
+          })}
+        </ol>
+        <div className="flex gap-2">
+          <input className="campo" value={pregunta} maxLength={140} placeholder="¿Vuestro personaje tiene fruta?" onChange={(e) => setPregunta(e.target.value)} aria-label="Pregunta" />
+          <button
+            className="boton shrink-0"
+            disabled={!pregunta.trim()}
+            onClick={() => {
+              jugar({ t: 'nota', p: pregunta })
+              setPregunta('')
+            }}
+          >
+            Apuntar
+          </button>
+        </div>
+        <p className="text-xs text-niebla">Apunta tu pregunta y marca lo que te responde cada uno. Solo lo ves tú; la app no responde nada.</p>
+      </section>
+
+      {v.meToca && !fin && (
+        <button className="boton w-full" onClick={() => jugar({ t: 'pasoTurno' })}>
+          He terminado mi turno
+        </button>
+      )}
+      {fin && <p className="text-center font-display text-2xl font-bold">Fin de la partida</p>}
+    </div>
+  )
+}
+
+/* ───────────── Código secreto ───────────── */
+
+const FONDO_COLOR = { rojo: 'bg-[#c8323f] text-white', azul: 'bg-[#2f6fd0] text-white', neutral: 'bg-[#cdbf9e] text-[#2b2418]', bomba: 'bg-black text-white ring-1 ring-white/40' } as const
+const BORDE_COLOR = { rojo: 'ring-2 ring-[#e25563]', azul: 'ring-2 ring-[#5a92e8]', neutral: 'ring-1 ring-[#cdbf9e]/70', bomba: 'ring-2 ring-white' } as const
+
+export function Codigo({ v, jugar }: { v: VistaCodigoJugador; jugar: (a: unknown) => void }) {
+  const [palabra, setPalabra] = useState('')
+  const [numero, setNumero] = useState(1)
+  const miTurno = v.fase === 'jugando' && v.equipo === v.turno
+  if (v.fase === 'lobby' || !v.equipo)
+    return (
+      <div className="w-full max-w-sm space-y-3">
+        <p className="font-display text-2xl font-bold">Código secreto</p>
+        <p className="text-niebla">Elige tu equipo{v.fase === 'jugando' ? ' (la partida ya ha empezado)' : ''}:</p>
+        <div className="grid grid-cols-2 gap-2">
+          {(['rojo', 'azul'] as const).map((q) => (
+            <button key={q} className={`rounded-lg py-4 text-lg font-bold ${FONDO_COLOR[q]} ${v.equipo === q ? 'ring-2 ring-papel' : ''}`} onClick={() => jugar({ t: 'equipo', equipo: q })}>
+              {v.nombres[q]}
+            </button>
+          ))}
+        </div>
+        {v.equipo && !v.capitan && v.fase === 'lobby' && (
+          <button className="boton w-full" onClick={() => jugar({ t: 'serCapitan' })}>
+            Quiero ser el capitán
+          </button>
+        )}
+        {v.equipo && <p className="text-sm text-niebla">{v.capitan ? 'Eres el capitán: verás los colores de todos.' : 'Esperando a que empiece…'}</p>}
+      </div>
+    )
+  const fin = v.fase === 'fin'
+  return (
+    <div className="w-full max-w-lg space-y-3">
+      <div className={`rounded-lg px-3 py-2 ${FONDO_COLOR[v.equipo]}`}>
+        <p className="font-bold">
+          {v.nombres[v.equipo]} {v.capitan && '· capitán'}
+        </p>
+        <p className="text-sm opacity-90">
+          Os quedan {v.quedan[v.equipo]} · al rival {v.quedan[v.equipo === 'rojo' ? 'azul' : 'rojo']}
+        </p>
+      </div>
+      {fin ? (
+        <p className="font-display text-2xl font-bold">{v.ganador === v.equipo ? '¡Habéis ganado!' : 'Habéis perdido'}{v.porBomba ? ' (bomba)' : ''}</p>
+      ) : v.pista ? (
+        <p className="text-lg">
+          Pista de {v.nombres[v.pista.equipo]}: <strong className="text-berry">{v.pista.palabra}, {v.pista.numero || '∞'}</strong>
+          {miTurno && !v.capitan && <span className="block text-sm text-niebla">Podéis tocar hasta {v.pista.quedan === 25 ? 'fallar' : v.pista.quedan}.</span>}
+        </p>
+      ) : (
+        <p className="text-niebla">{miTurno ? (v.capitan ? 'Da la pista a tu equipo:' : 'Esperando la pista de tu capitán…') : `Turno de ${v.nombres[v.turno]}`}</p>
+      )}
+      {miTurno && v.capitan && !v.pista && (
+        <form
+          className="flex gap-2"
+          onSubmit={(e) => {
+            e.preventDefault()
+            if (!palabra.trim()) return
+            jugar({ t: 'pista', palabra, numero })
+            setPalabra('')
+          }}
+        >
+          <input className="campo" value={palabra} maxLength={30} placeholder="Una palabra" onChange={(e) => setPalabra(e.target.value)} aria-label="Pista" />
+          <select className="campo w-20" value={numero} onChange={(e) => setNumero(Number(e.target.value))} aria-label="Número">
+            {[1, 2, 3, 4, 5, 6, 7, 8, 9, 0].map((n) => (
+              <option key={n} value={n}>
+                {n || '∞'}
+              </option>
+            ))}
+          </select>
+          <button className="boton boton-principal">Dar</button>
+        </form>
+      )}
+      <div className="grid grid-cols-5 gap-1">
+        {v.cartas.map((c, i) => {
+          const puedo = miTurno && !v.capitan && !!v.pista && !c.destapada && !fin
+          return (
+            <button
+              key={i}
+              disabled={!puedo}
+              onClick={() => confirm(`¿Tocar a ${c.nombre}?`) && jugar({ t: 'tocar', i })}
+              className={`relative overflow-hidden rounded text-[10px] leading-tight font-semibold ${c.destapada && c.color ? FONDO_COLOR[c.color] : 'bg-white/5'} ${!c.destapada && c.color ? BORDE_COLOR[c.color] : ''} ${puedo ? 'active:scale-95' : ''}`}
+            >
+              {c.imagen ? (
+                <img src={c.imagen} alt="" className={`aspect-square w-full object-cover object-top ${c.destapada ? 'opacity-35' : ''}`} />
+              ) : (
+                <span className="grid aspect-square w-full place-items-center text-xl" aria-hidden>
+                  {ICONO_TIPO[c.tipo]}
+                </span>
+              )}
+              {c.tipo !== 'personaje' && <span className="absolute left-0.5 top-0.5 rounded bg-black/60 px-1 text-[8px] uppercase">{ETIQUETA_TIPO[c.tipo]}</span>}
+              <span className="block truncate px-0.5 py-0.5">{c.nombre}</span>
+            </button>
+          )
+        })}
+      </div>
+      {miTurno && !v.capitan && v.pista && !fin && (
+        <button className="boton w-full" onClick={() => jugar({ t: 'pasar' })}>
+          Pasar el turno
+        </button>
+      )}
+    </div>
+  )
+}
+
+/* ───────────── La bomba ───────────── */
+
+export function Bomba({ v, jugar }: { v: VistaBombaJugador; jugar: (a: unknown) => void }) {
+  const [t, setT] = useState('')
+  if (v.fase === 'lobby' || !v.enPartida) return <p className="text-niebla">{v.fase === 'lobby' ? 'Esperando a que empiece La bomba…' : 'Esta partida ya ha empezado. Entras en la siguiente.'}</p>
+  if (v.fase === 'fin') return <p className="font-display text-3xl font-bold">{v.ganador ? `¡Gana ${v.ganador}!` : 'Fin'}</p>
+  const vidas = '❤'.repeat(v.vidas) || 'sin vidas'
+  if (v.fase === 'explotado')
+    return (
+      <div className="space-y-2">
+        <p className="text-6xl">💥</p>
+        <p className="font-display text-2xl font-bold">{v.yoExplote ? '¡Te ha explotado!' : `Ha explotado a ${v.exploto}`}</p>
+        <p className="text-niebla">Vidas: {vidas}</p>
+      </div>
+    )
+  return (
+    <div className="w-full max-w-sm space-y-4">
+      <p className="etiqueta">Categoría</p>
+      <p className="font-display text-3xl font-bold leading-tight">{v.categoria}</p>
+      <p className="text-sm text-niebla">Tus vidas: <span className="text-fallo">{vidas}</span></p>
+      {v.vidas === 0 ? (
+        <p className="text-niebla">Estás fuera. Mira cómo explota a los demás.</p>
+      ) : v.meToca ? (
+        <form
+          className="space-y-2"
+          onSubmit={(e) => {
+            e.preventDefault()
+            if (!t.trim()) return
+            jugar({ t: 'responder', texto: t })
+            setT('')
+          }}
+        >
+          <p className="animate-pulse text-5xl">💣</p>
+          <p className="font-bold text-sombrero">¡Tienes la bomba!</p>
+          <input className="campo text-lg" autoFocus value={t} placeholder="Un personaje…" onChange={(e) => setT(e.target.value)} aria-label="Personaje" />
+          <button className="boton boton-principal w-full py-3 text-lg" disabled={!t.trim()}>
+            Pasar la bomba
+          </button>
+          {v.fallo && <p className="text-sm text-fallo" role="alert">{v.fallo.texto}</p>}
+        </form>
+      ) : (
+        <p className="text-lg">💣 La tiene <strong>{v.tiene}</strong></p>
+      )}
+      {v.respuestas.length > 0 && (
+        <ul className="space-y-0.5 text-left text-sm text-niebla">
+          {[...v.respuestas].reverse().map((r) => (
+            <li key={r.n}>
+              {r.quien}: <span className="text-papel">{r.nombre}</span>
+            </li>
+          ))}
+        </ul>
       )}
     </div>
   )

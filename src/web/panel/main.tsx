@@ -4,6 +4,7 @@ import { createRoot } from 'react-dom/client'
 import { PanelAdivina, PanelImpostor } from './Moviles'
 import { PanelOpening } from './Opening'
 import { PanelDraft, PanelLinea, PanelOdle, PanelRecompensa } from './Nuevos'
+import { PanelBomba, PanelCodigo, PanelInterrogatorio } from './Grupo'
 import { Asistente, logoPerfil, Tutorial } from './Bienvenida'
 import { useColorPerfil } from '../comun/perfil'
 import type { VistaControl } from '../../shared/protocolo'
@@ -208,6 +209,9 @@ function Contenido({ v, estado, enviar }: { v: VistaControl; estado: EstadoConex
               {v.juego === 'adivina' && <PanelAdivina v={v} enviar={enviar} />}
               {v.juego === 'opening' && <PanelOpening v={v} enviar={enviar} />}
               {v.juego === 'draft' && <PanelDraft v={v} enviar={enviar} />}
+              {v.juego === 'interrogatorio' && <PanelInterrogatorio v={v} enviar={enviar} />}
+              {v.juego === 'codigo' && <PanelCodigo v={v} enviar={enviar} />}
+              {v.juego === 'bomba' && <PanelBomba v={v} enviar={enviar} />}
               {v.juego === 'odle' && <PanelOdle v={v} enviar={enviar} />}
               {v.juego === 'linea' && <PanelLinea v={v} enviar={enviar} />}
               {v.juego === 'recompensa' && <PanelRecompensa v={v} enviar={enviar} />}
@@ -256,7 +260,7 @@ function Contenido({ v, estado, enviar }: { v: VistaControl; estado: EstadoConex
 const GRUPOS = [
   { nombre: 'Concursos', ids: ['yonkoncurso', 'quizz', 'pasapalabra', 'davybackfight'] },
   { nombre: 'Rankings', ids: ['top8', 'toplibre', 'draft'] },
-  { nombre: 'Con los móviles', ids: ['impostor', 'adivina', 'linea', 'recompensa', 'pulsador'] },
+  { nombre: 'Con los móviles', ids: ['impostor', 'adivina', 'interrogatorio', 'codigo', 'bomba', 'linea', 'recompensa', 'pulsador'] },
   { nombre: 'Con el chat', ids: ['opening', 'odle', 'votacion'] },
   { nombre: 'En pantalla', ids: ['fichas'] },
 ]

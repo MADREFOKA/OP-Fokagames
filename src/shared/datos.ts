@@ -77,6 +77,9 @@ export type Barco = {
   jollyRoger: string | null
 }
 
+/** Armas y objetos con nombre (de la tabla `arma` de OPBD). */
+export type Arma = { id: number; nombre: string; tipo: string | null; imagen: string | null; meito: boolean }
+
 export type Datos = {
   /** Fecha ISO en que se generó. */
   generado: string
@@ -87,10 +90,12 @@ export type Datos = {
   arcos: Arco[]
   islas: Isla[]
   barcos: Barco[]
+  /** Puede faltar en datos antiguos. */
+  armas?: Arma[]
 }
 
 export const datosVacios = (): Datos => ({
-  generado: '', personajes: [], frutas: [], roscos: [], sagas: [], arcos: [], islas: [], barcos: [],
+  generado: '', personajes: [], frutas: [], roscos: [], sagas: [], arcos: [], islas: [], barcos: [], armas: [],
 })
 
 /** Resumen para enseñar en el panel. */

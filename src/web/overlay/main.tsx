@@ -5,6 +5,10 @@ import { createRoot } from 'react-dom/client'
 import { OverlayAdivina, OverlayImpostor } from './Sala'
 import { OverlayOpening } from './Opening'
 import { OverlayDraft, OverlayLinea, OverlayOdle, OverlayRecompensa } from './Nuevos'
+import { OverlayBomba, OverlayCodigo, OverlayInterrogatorio } from './Grupo'
+import type { VistaIntPublica } from '../../shared/juegos/interrogatorio'
+import type { VistaCodigoPublica } from '../../shared/juegos/codigo'
+import type { VistaBombaPublica } from '../../shared/juegos/bomba'
 import type { VistaDraftPublica } from '../../shared/juegos/draft'
 import type { VistaOdlePublica } from '../../shared/juegos/odle'
 import type { VistaLineaPublica } from '../../shared/juegos/linea'
@@ -166,6 +170,9 @@ function Overlay() {
       {vista.juego === 'top8' && vista.publica ? <OverlayTop8 v={vista.publica as VistaTop8Publica} /> : null}
       {vista.juego === 'toplibre' && vista.publica ? <OverlayTopLibre v={vista.publica as VistaTopLibrePublica} /> : null}
       {vista.juego === 'impostor' && vista.publica ? <OverlayImpostor v={vista.publica as VistaImpostorPublica} /> : null}
+      {vista.juego === 'interrogatorio' && vista.publica ? <OverlayInterrogatorio v={vista.publica as VistaIntPublica} /> : null}
+      {vista.juego === 'codigo' && vista.publica ? <OverlayCodigo v={vista.publica as VistaCodigoPublica} /> : null}
+      {vista.juego === 'bomba' && vista.publica ? <OverlayBomba v={vista.publica as VistaBombaPublica} /> : null}
       {vista.juego === 'draft' && vista.publica ? <OverlayDraft v={vista.publica as VistaDraftPublica} /> : null}
       {vista.juego === 'odle' && vista.publica ? <OverlayOdle v={vista.publica as VistaOdlePublica} /> : null}
       {vista.juego === 'linea' && vista.publica ? <OverlayLinea v={vista.publica as VistaLineaPublica} /> : null}
