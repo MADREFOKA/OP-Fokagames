@@ -10,6 +10,7 @@ export const NOTAS: Nota[] = [
     fecha: '2026-12-29',
     cambios: [
       'Nuevo juego: Código secreto. Dos equipos y 25 personajes; el capitán ve los colores en su móvil y da pistas de una palabra, y su equipo toca personajes. Cuidado con la bomba.',
+      'Código secreto: en el tablero pueden salir, mezclados, personajes, barcos, islas, frutas y armas u objetos con nombre.',
       'Nuevo juego: La bomba. Sale una categoría y hay que escribir un personaje que la cumpla antes de que explote; la app comprueba las respuestas con OPBD.',
       'Nuevo juego: El interrogatorio (Adivina el personaje al revés). Cada uno elige el personaje que los demás tienen que adivinar y apunta en su móvil lo que responde cada uno a sus preguntas.',
       'Adivina el personaje: quien entra con la partida empezada puede unirse con un personaje nuevo, y se puede quitar a alguien sin empezar de cero.',

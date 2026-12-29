@@ -4,6 +4,7 @@ import type { VistaAdivinaJugador } from '../../shared/juegos/adivina'
 import type { VistaLineaJugador } from '../../shared/juegos/linea'
 import { todosIguales, type VistaIntJugador } from '../../shared/juegos/interrogatorio'
 import type { VistaCodigoJugador } from '../../shared/juegos/codigo'
+import { ETIQUETA_TIPO, ICONO_TIPO } from '../comun/tipos'
 import type { VistaBombaJugador } from '../../shared/juegos/bomba'
 import { leerCantidad, type VistaRecompensaJugador } from '../../shared/juegos/recompensa'
 
@@ -591,7 +592,14 @@ export function Codigo({ v, jugar }: { v: VistaCodigoJugador; jugar: (a: unknown
               onClick={() => confirm(`¿Tocar a ${c.nombre}?`) && jugar({ t: 'tocar', i })}
               className={`relative overflow-hidden rounded text-[10px] leading-tight font-semibold ${c.destapada && c.color ? FONDO_COLOR[c.color] : 'bg-white/5'} ${!c.destapada && c.color ? BORDE_COLOR[c.color] : ''} ${puedo ? 'active:scale-95' : ''}`}
             >
-              {c.imagen && <img src={c.imagen} alt="" className={`aspect-square w-full object-cover object-top ${c.destapada ? 'opacity-35' : ''}`} />}
+              {c.imagen ? (
+                <img src={c.imagen} alt="" className={`aspect-square w-full object-cover object-top ${c.destapada ? 'opacity-35' : ''}`} />
+              ) : (
+                <span className="grid aspect-square w-full place-items-center text-xl" aria-hidden>
+                  {ICONO_TIPO[c.tipo]}
+                </span>
+              )}
+              {c.tipo !== 'personaje' && <span className="absolute left-0.5 top-0.5 rounded bg-black/60 px-1 text-[8px] uppercase">{ETIQUETA_TIPO[c.tipo]}</span>}
               <span className="block truncate px-0.5 py-0.5">{c.nombre}</span>
             </button>
           )

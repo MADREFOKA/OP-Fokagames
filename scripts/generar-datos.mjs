@@ -139,6 +139,10 @@ LEFT JOIN capitulo c ON c.id = b.primera_aparicion_cap
 ORDER BY b.id
 `
 
+// Armas y objetos con nombre (Wado Ichimonji, Kabuto…). Con to_jsonb para no depender de los nombres exactos de
+// las columnas; si la tabla no se puede leer, se publica sin ellas.
+const SQL_ARMAS = /* sql */ `SELECT to_jsonb(a) AS x FROM arma a ORDER BY a.id`
+
 const num = (v) => (v === null || v === undefined ? null : Number(v))
 const txt = (v) => (v === null || v === undefined || String(v).trim() === '' ? null : String(v).trim())
 
@@ -221,7 +225,16 @@ const barcos = (await pool.query(SQL_BARCOS)).rows.map((r) => ({
 }))
 await pool.end()
 
-const datos = { generado: new Date().toISOString(), personajes, frutas, roscos, sagas, arcos, islas, barcos }
+const armas = (await opcional(SQL_ARMAS))
+  .map(({ x }) => ({
+    id: Number(x.id),
+    nombre: txt(x.nombre),
+    tipo: txt(x.tipo),
+    imagen: txt(x.imagen_url ?? x.imagen),
+    meito: String(x.es_meito ?? '') === 'true',
+  }))
+  .filter((a) => a.nombre)
+const datos = { generado: new Date().toISOString(), personajes, frutas, roscos, sagas, arcos, islas, barcos, armas }
 mkdirSync('datos', { recursive: true })
 writeFileSync('datos/datos.json', JSON.stringify(datos))
 console.log(

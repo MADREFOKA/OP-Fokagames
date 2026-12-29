@@ -7,12 +7,14 @@
  * - la bomba: pierde la partida.
  * Gana el equipo que descubre antes todos los suyos. También se juega en voz alta, tocando desde el panel.
  */
-import type { Personaje } from '../datos'
 import { definirJuego, type Contexto } from '../juego'
 
 export type Color = 'rojo' | 'azul' | 'neutral' | 'bomba'
 export type Equipo = 'rojo' | 'azul'
-export type Carta = { nombre: string; imagen: string | null; color: Color; destapada: boolean }
+/** De qué puede ser cada carta del tablero. */
+export const TIPOS_CARTA = { personaje: 'Personajes', barco: 'Barcos', isla: 'Islas', fruta: 'Frutas', arma: 'Armas y objetos' } as const
+export type TipoCarta = keyof typeof TIPOS_CARTA
+export type Carta = { nombre: string; imagen: string | null; tipo: TipoCarta; color: Color; destapada: boolean }
 export type Pista = { equipo: Equipo; palabra: string; numero: number; quedan: number }
 
 export type EstadoCodigo = {
@@ -28,6 +30,8 @@ export type EstadoCodigo = {
   ganador: Equipo | null
   porBomba: boolean
   dificultad: 1 | 2 | 3 | 5
+  /** Qué sale en el tablero (mezclado). */
+  tipos: TipoCarta[]
   /** El presentador también juega: el panel no enseña los colores. */
   presentadorJuega: boolean
   /** Último personaje tocado, para OBS. */
@@ -45,10 +49,10 @@ export type AccionCodigo =
   | { t: 'pasar' }
   | { t: 'lobby' }
   | { t: 'dificultad'; d: 1 | 2 | 3 | 5 }
+  | { t: 'tipos'; tipos: TipoCarta[] }
   | { t: 'presentadorJuega'; si: boolean }
 
 export const otro = (q: Equipo): Equipo => (q === 'rojo' ? 'azul' : 'rojo')
-const mini = (p: Personaje) => ({ nombre: p.nombre, imagen: p.imagen })
 
 function barajar<T>(l: T[], r: () => number) {
   const a = [...l]
@@ -59,14 +63,49 @@ function barajar<T>(l: T[], r: () => number) {
   return a
 }
 
-/** 25 personajes distintos (con imagen si se puede) y sus colores. */
-export function tablero(ctx: Contexto, dificultad: number, empieza: Equipo): Carta[] {
-  const todos = ctx.datos.personajes.filter((p) => p.dificultad <= dificultad)
-  const conImagen = todos.filter((p) => p.imagen)
-  const pool = conImagen.length >= 25 ? conImagen : todos.length >= 25 ? todos : ctx.datos.personajes
-  const elegidos = barajar(pool, ctx.azar).slice(0, 25)
+type Ficha = { nombre: string; imagen: string | null; tipo: TipoCarta }
+
+/** Lo que puede salir de cada tipo (primero lo que tiene imagen; personajes según lo conocidos que sean). */
+function candidatas(ctx: Contexto, tipo: TipoCarta, dificultad: number): Ficha[] {
+  const d = ctx.datos
+  const conImagenPrimero = (l: Ficha[]) => {
+    const con = l.filter((x) => x.imagen)
+    return con.length >= 25 ? con : l
+  }
+  switch (tipo) {
+    case 'personaje': {
+      const ps = d.personajes.filter((p) => p.dificultad <= dificultad)
+      return conImagenPrimero((ps.length >= 25 ? ps : d.personajes).map((p) => ({ nombre: p.nombre, imagen: p.imagen, tipo })))
+    }
+    case 'barco':
+      return conImagenPrimero(d.barcos.map((b) => ({ nombre: b.nombre, imagen: b.imagen ?? b.jollyRoger, tipo })))
+    case 'isla':
+      return conImagenPrimero(d.islas.map((i) => ({ nombre: i.nombre, imagen: i.imagen, tipo })))
+    case 'fruta':
+      return d.frutas.map((f) => ({ nombre: f.nombre, imagen: null, tipo }))
+    case 'arma':
+      return (d.armas ?? []).map((a) => ({ nombre: a.nombre, imagen: a.imagen, tipo }))
+  }
+}
+
+/** 25 cartas distintas, repartidas a partes iguales entre los tipos elegidos, y sus colores. */
+export function tablero(ctx: Contexto, dificultad: number, empieza: Equipo, tipos: TipoCarta[] = ['personaje']): Carta[] {
+  const montones = (tipos.length ? tipos : (['personaje'] as TipoCarta[])).map((t) => barajar(candidatas(ctx, t, dificultad), ctx.azar)).filter((m) => m.length)
+  const elegidas: Ficha[] = []
+  const vistos = new Set<string>()
+  // Una de cada tipo por vuelta, hasta 25 (si un tipo se acaba, siguen los demás).
+  while (elegidas.length < 25 && montones.some((m) => m.length)) {
+    for (const m of montones) {
+      const x = m.shift()
+      if (x && !vistos.has(x.nombre.toLowerCase())) {
+        vistos.add(x.nombre.toLowerCase())
+        elegidas.push(x)
+      }
+      if (elegidas.length === 25) break
+    }
+  }
   const colores = barajar<Color>([...Array(9).fill(empieza), ...Array(8).fill(otro(empieza)), ...Array(7).fill('neutral'), 'bomba'], ctx.azar)
-  return elegidos.map((p, i) => ({ ...mini(p), color: colores[i], destapada: false }))
+  return barajar(elegidas, ctx.azar).map((x, i) => ({ ...x, color: colores[i], destapada: false }))
 }
 
 const quedan = (e: EstadoCodigo, q: Equipo) => e.cartas.filter((c) => c.color === q && !c.destapada).length
@@ -94,7 +133,7 @@ function darPista(e: EstadoCodigo, p: unknown, n: unknown): EstadoCodigo {
 
 const inicial = (): EstadoCodigo => ({
   fase: 'lobby', nombres: { rojo: 'Equipo rojo', azul: 'Equipo azul' }, equipos: {}, capitanes: { rojo: null, azul: null }, cartas: [], empieza: 'rojo', turno: 'rojo',
-  pista: null, ganador: null, porBomba: false, dificultad: 2, presentadorJuega: false, ultimo: null,
+  pista: null, ganador: null, porBomba: false, dificultad: 2, tipos: ['personaje'], presentadorJuega: false, ultimo: null,
 })
 
 export const codigo = definirJuego<EstadoCodigo, AccionCodigo>({
@@ -102,7 +141,7 @@ export const codigo = definirJuego<EstadoCodigo, AccionCodigo>({
   nombre: 'Código secreto',
   descripcion: 'Dos equipos; los capitanes dan pistas de una palabra para descubrir a sus personajes.',
   inicial,
-  reiniciar: (e) => ({ ...inicial(), nombres: e.nombres, equipos: e.equipos, capitanes: e.capitanes, dificultad: e.dificultad, presentadorJuega: e.presentadorJuega }),
+  reiniciar: (e) => ({ ...inicial(), nombres: e.nombres, equipos: e.equipos, capitanes: e.capitanes, dificultad: e.dificultad, tipos: e.tipos ?? ['personaje'], presentadorJuega: e.presentadorJuega }),
   aplicar(e, a, ctx) {
     switch (a.t) {
       case 'nombres':
@@ -121,9 +160,10 @@ export const codigo = definirJuego<EstadoCodigo, AccionCodigo>({
         return { ...e, capitanes: { ...e.capitanes, [a.equipo]: a.id } }
       case 'repartir':
       case 'empezar': {
+        if (!e.tipos) e = { ...e, tipos: ['personaje'] }
         if (a.t === 'repartir' && e.fase === 'jugando') return e
         const empieza: Equipo = ctx.azar() < 0.5 ? 'rojo' : 'azul'
-        const cartas = tablero(ctx, e.dificultad, empieza)
+        const cartas = tablero(ctx, e.dificultad, empieza, e.tipos)
         if (cartas.length < 25) return e
         return { ...e, fase: 'jugando', cartas, empieza, turno: empieza, pista: null, ganador: null, porBomba: false, ultimo: null }
       }
@@ -139,6 +179,10 @@ export const codigo = definirJuego<EstadoCodigo, AccionCodigo>({
         return [1, 2, 3, 5].includes(a.d) ? { ...e, dificultad: a.d } : e
       case 'presentadorJuega':
         return { ...e, presentadorJuega: !!a.si }
+      case 'tipos': {
+        const tipos = (Array.isArray(a.tipos) ? a.tipos : []).filter((t): t is TipoCarta => t in TIPOS_CARTA)
+        return tipos.length && e.fase !== 'jugando' ? { ...e, tipos: [...new Set(tipos)] } : e
+      }
       default:
         return e
     }
@@ -158,7 +202,7 @@ export const codigo = definirJuego<EstadoCodigo, AccionCodigo>({
         ganador: e.ganador,
         porBomba: e.porBomba,
         // El capitán ve todos los colores; los demás, solo los destapados.
-        cartas: e.cartas.map((c) => ({ nombre: c.nombre, imagen: c.imagen, destapada: c.destapada, color: capitan || c.destapada || fin ? c.color : null })),
+        cartas: e.cartas.map((c) => ({ nombre: c.nombre, imagen: c.imagen, tipo: c.tipo ?? 'personaje', destapada: c.destapada, color: capitan || c.destapada || fin ? c.color : null })),
         quedan: { rojo: quedan(e, 'rojo'), azul: quedan(e, 'azul') },
       }
     },
@@ -204,12 +248,12 @@ export const codigo = definirJuego<EstadoCodigo, AccionCodigo>({
     ganador: e.ganador,
     porBomba: e.porBomba,
     ultimo: e.ultimo,
-    cartas: e.cartas.map((c) => ({ nombre: c.nombre, imagen: c.imagen, destapada: c.destapada, color: c.destapada || e.fase === 'fin' ? c.color : null })),
+    cartas: e.cartas.map((c) => ({ nombre: c.nombre, imagen: c.imagen, tipo: c.tipo ?? 'personaje', destapada: c.destapada, color: c.destapada || e.fase === 'fin' ? c.color : null })),
     quedan: { rojo: quedan(e, 'rojo'), azul: quedan(e, 'azul') },
   }),
 })
 
-export type CartaVista = { nombre: string; imagen: string | null; destapada: boolean; color: Color | null }
+export type CartaVista = { nombre: string; imagen: string | null; tipo: TipoCarta; destapada: boolean; color: Color | null }
 export type VistaCodigoJugador = {
   fase: EstadoCodigo['fase']
   equipo: Equipo | null

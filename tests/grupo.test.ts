@@ -128,6 +128,26 @@ describe('Código secreto', () => {
   })
 })
 
+describe('Código secreto con barcos, islas y frutas', () => {
+  it('mezcla los tipos elegidos', () => {
+    const datos: Datos = {
+      ...DATOS,
+      barcos: Array.from({ length: 12 }, (_, i) => ({ id: i, nombre: `Barco ${i}`, tipo: null, afiliacion: null, capitanId: null, capitan: null, debutCap: 1, imagen: null, jollyRoger: null })),
+      islas: Array.from({ length: 12 }, (_, i) => ({ id: i, nombre: `Isla ${i}`, mar: null, debutCap: 1, imagen: null })),
+      frutas: Array.from({ length: 12 }, (_, i) => ({ id: i, nombre: `Fruta ${i}`, tipo: 'Paramecia', usuarios: [], desde: null })),
+    }
+    const m = new Motor({ modulos: MODULOS, datos: () => datos })
+    m.aplicar(null, { t: 'elegirJuego', id: 'codigo' })
+    m.aplicar('codigo', { t: 'tipos', tipos: ['personaje', 'barco', 'isla', 'fruta'] })
+    m.aplicar('codigo', { t: 'empezar' })
+    const c = (m.estado.juegos.codigo as EstadoCodigo).cartas
+    expect(c).toHaveLength(25)
+    const n = (t: string) => c.filter((x) => x.tipo === t).length
+    expect([n('personaje'), n('barco'), n('isla'), n('fruta')].every((k) => k >= 6)).toBe(true)
+    expect(new Set(c.map((x) => x.nombre)).size).toBe(25)
+  })
+})
+
 describe('La bomba', () => {
   it('saca categorías de los datos', () => {
     const c = categorias(DATOS, false)

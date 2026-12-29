@@ -1,7 +1,8 @@
 /** Paneles de El interrogatorio, Código secreto y La bomba. */
 import { useState } from 'react'
 import { MIN_INTERROGATORIO, type VistaIntControl } from '../../shared/juegos/interrogatorio'
-import type { Equipo, VistaCodigoControl } from '../../shared/juegos/codigo'
+import { TIPOS_CARTA, type Equipo, type TipoCarta, type VistaCodigoControl } from '../../shared/juegos/codigo'
+import { ICONO_TIPO } from '../comun/tipos'
 import type { VistaBombaControl } from '../../shared/juegos/bomba'
 import type { VistaControl } from '../../shared/protocolo'
 import { Imagen } from '../comun/Imagen'
@@ -175,6 +176,27 @@ export function PanelCodigo({ v, enviar }: { v: VistaControl; enviar: Enviar }) 
             <PresentadorJuega si={e.presentadorJuega} onCambio={(si) => a({ t: 'presentadorJuega', si })} texto="no ves los colores de las cartas" />
           </div>
         </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="etiqueta mr-1">En el tablero</span>
+          {e.fase === 'jugando' ? (
+            <span className="text-sm">{(e.tipos ?? ['personaje']).map((t) => TIPOS_CARTA[t]).join(', ')}</span>
+          ) : (Object.keys(TIPOS_CARTA) as TipoCarta[]).map((t) => {
+            const tipos = e.tipos ?? ['personaje']
+            const on = tipos.includes(t)
+            return (
+              <button
+                key={t}
+                className={opcion(on)}
+                aria-pressed={on}
+                disabled={on && tipos.length === 1}
+                onClick={() => a({ t: 'tipos', tipos: on ? tipos.filter((x) => x !== t) : [...tipos, t] })}
+              >
+                {TIPOS_CARTA[t]}
+              </button>
+            )
+          })}
+          {e.fase !== 'jugando' && <span className="text-xs text-niebla">Se mezclan a partes iguales. «Personajes» usa lo conocidos que elijas.</span>}
+        </div>
 
         {/* Equipos */}
         <div className="grid gap-3 md:grid-cols-2">
@@ -279,7 +301,13 @@ export function PanelCodigo({ v, enviar }: { v: VistaControl; enviar: Enviar }) 
                   className={`overflow-hidden rounded text-left text-xs font-semibold ${c.destapada ? FONDO[c.color] : 'bg-white/5'} ${!c.destapada && !c.oculto ? BORDE[c.color] : ''}`}
                   title={e.pista ? 'Tocar (si lo dicen en voz alta)' : 'Primero, la pista'}
                 >
-                  {c.imagen && <img src={c.imagen} alt="" className={`aspect-[4/3] w-full object-cover object-top ${c.destapada ? 'opacity-35' : ''}`} />}
+                  {c.imagen ? (
+                    <img src={c.imagen} alt="" className={`aspect-[4/3] w-full object-cover object-top ${c.destapada ? 'opacity-35' : ''}`} />
+                  ) : (
+                    <span className="grid aspect-[4/3] w-full place-items-center text-2xl" aria-hidden>
+                      {ICONO_TIPO[c.tipo ?? 'personaje']}
+                    </span>
+                  )}
                   <span className="block truncate px-1 py-0.5">{c.nombre}</span>
                 </button>
               ))}

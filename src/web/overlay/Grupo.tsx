@@ -5,6 +5,7 @@ import type { VistaBombaPublica } from '../../shared/juegos/bomba'
 import { Imagen } from '../comun/Imagen'
 import { Caja } from './diseno'
 import { useDestello } from './Tops'
+import { ETIQUETA_TIPO, ICONO_TIPO } from '../comun/tipos'
 
 export function OverlayInterrogatorio({ v }: { v: VistaIntPublica }) {
   if (v.fase === 'lobby') return null
@@ -84,7 +85,8 @@ export function OverlayCodigo({ v }: { v: VistaCodigoPublica }) {
               className={`ov-panel relative flex flex-col overflow-hidden p-0 ${v.ultimo?.i === i ? 'ov-entra' : ''}`}
               style={c.destapada && c.color ? { background: COLOR[c.color], borderColor: COLOR[c.color] } : undefined}
             >
-              <Imagen src={c.imagen} alt="" className={`min-h-0 w-full flex-1 text-4xl ${c.destapada ? 'opacity-30' : ''}`} />
+              <Imagen src={c.imagen} alt={c.nombre} sinImagen={ICONO_TIPO[c.tipo]} className={`min-h-0 w-full flex-1 text-4xl ${c.destapada ? 'opacity-30' : ''}`} />
+              {c.tipo !== 'personaje' && <span className="absolute left-1.5 top-1.5 rounded bg-black/60 px-1.5 text-[13px] font-bold uppercase tracking-wide">{ETIQUETA_TIPO[c.tipo]}</span>}
               <span className={`truncate px-2 py-1 text-center font-[Barlow_Condensed] text-[19px] font-bold uppercase ${c.destapada && c.color === 'neutral' ? 'text-[#2b2418]' : ''}`}>{c.nombre}</span>
               {c.destapada && c.color === 'bomba' && <span className="absolute inset-0 grid place-items-center text-[64px]">💣</span>}
             </div>
