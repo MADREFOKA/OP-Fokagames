@@ -223,8 +223,6 @@ const barcos = (await pool.query(SQL_BARCOS)).rows.map((r) => ({
   id: Number(r.id), nombre: r.nombre, tipo: r.tipo, afiliacion: r.afiliacion, capitanId: num(r.capitan_id),
   capitan: r.capitan, debutCap: num(r.debut_cap), imagen: txt(r.imagen_url), jollyRoger: txt(r.jolly_roger_url),
 }))
-await pool.end()
-
 const armas = (await opcional(SQL_ARMAS))
   .map(({ x }) => ({
     id: Number(x.id),
@@ -234,6 +232,8 @@ const armas = (await opcional(SQL_ARMAS))
     meito: String(x.es_meito ?? '') === 'true',
   }))
   .filter((a) => a.nombre)
+await pool.end()
+
 const datos = { generado: new Date().toISOString(), personajes, frutas, roscos, sagas, arcos, islas, barcos, armas }
 mkdirSync('datos', { recursive: true })
 writeFileSync('datos/datos.json', JSON.stringify(datos))
