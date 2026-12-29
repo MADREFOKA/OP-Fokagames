@@ -15,10 +15,13 @@ import { draft } from './draft'
 import { odle } from './odle'
 import { linea } from './linea'
 import { recompensa } from './recompensa'
+import { codigo } from './codigo'
+import { bomba } from './bomba'
+import { interrogatorio } from './interrogatorio'
 import { conHistorial } from './historiales'
 
 /** Juegos ya hechos. */
-export const MODULOS: ModuloJuego[] = [fichas, votacion, pulsador, yonkoncurso, quizz, pasapalabra, dbf, top8, topLibre, impostor, adivina, opening, draft, odle, linea, recompensa].map(conHistorial)
+export const MODULOS: ModuloJuego[] = [fichas, votacion, pulsador, yonkoncurso, quizz, pasapalabra, dbf, top8, topLibre, impostor, adivina, opening, draft, odle, linea, recompensa, codigo, bomba, interrogatorio].map(conHistorial)
 
 /** Los que llegan en las siguientes fases (se ven en el panel como «próximamente»). */
 const PROXIMOS: Omit<InfoJuego, 'disponible'>[] = [

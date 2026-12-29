@@ -3,6 +3,8 @@
  * móvil ve los de los demás y, haciendo preguntas de sí o no, tiene que adivinar el suyo.
  * - Cada móvil puede ocultar los personajes de los demás que ya se han acertado (solo en su pantalla).
  * - Cada jugador pulsa «¡Lo he acertado!» cuando adivina el suyo; queda el orden en que lo han acertado.
+ * - Quien entra con la partida empezada se une con un personaje nuevo; al que se va se le quita.
+ * - Cada jugador apunta en su móvil sus preguntas y la respuesta (solo él las ve; la app no responde nada).
  */
 import type { Personaje } from '../datos'
 import { definirJuego, type Contexto } from '../juego'
@@ -11,7 +13,10 @@ export const MIN_ADIVINA = 2
 export const MAX_ADIVINA = 16
 
 export type Mini = { nombre: string; imagen: string | null }
-export type JugadorAdivina = { id: string; nombre: string; personaje: Mini; acertado: number | null; ocultos: number[] }
+export type Respuesta = 'si' | 'no' | 'nose'
+export type Nota = { p: string; r: Respuesta }
+export const MAX_NOTAS = 60
+export type JugadorAdivina = { id: string; nombre: string; personaje: Mini; acertado: number | null; ocultos: number[]; notas: Nota[] }
 
 export type EstadoAdivina = {
   fase: 'lobby' | 'jugando' | 'fin'
@@ -30,6 +35,8 @@ export type AccionAdivina =
   | { t: 'dificultad'; dificultad: 2 | 3 | 5 }
   | { t: 'empezar' }
   | { t: 'otro'; i: number }
+  | { t: 'anadir'; id: string }
+  | { t: 'quitar'; i: number }
   | { t: 'acertado'; i: number; si: boolean }
   | { t: 'turno'; i: number | null }
   | { t: 'siguienteTurno' }
@@ -37,6 +44,21 @@ export type AccionAdivina =
   | { t: 'lobby' }
   | { t: 'verPersonajes'; ver: boolean }
   | { t: 'presentadorJuega'; si: boolean }
+
+const RESPUESTAS: Respuesta[] = ['si', 'no', 'nose']
+
+/** Apunta, cambia o borra una nota (pregunta y su respuesta) del cuaderno de un jugador. */
+export function editarNotas(notas: Nota[], x: { t?: string; i?: number; p?: unknown; r?: unknown }): Nota[] {
+  const r = RESPUESTAS.includes(x.r as Respuesta) ? (x.r as Respuesta) : null
+  if (x.t === 'nota') {
+    const p = typeof x.p === 'string' ? x.p.trim().slice(0, 140) : ''
+    return p && r && notas.length < MAX_NOTAS ? [...notas, { p, r }] : notas
+  }
+  const i = Number(x.i)
+  if (!(i >= 0 && i < notas.length)) return notas
+  if (x.t === 'borrarNota') return notas.filter((_, k) => k !== i)
+  return r && notas[i].r !== r ? notas.map((n, k) => (k === i ? { ...n, r } : n)) : notas
+}
 
 const mini = (p: Personaje): Mini => ({ nombre: p.nombre, imagen: p.imagen })
 
@@ -52,7 +74,25 @@ function sacar(ctx: Contexto, dificultad: number, n: number, evitar: string[] = 
 }
 
 const quedan = (e: EstadoAdivina) => e.jugadores.map((_, i) => i).filter((i) => e.jugadores[i].acertado === null)
-const terminar = (e: EstadoAdivina): EstadoAdivina => (quedan(e).length === 0 ? { ...e, fase: 'fin', turno: null } : e)
+const terminar = (e: EstadoAdivina): EstadoAdivina => (e.jugadores.length && quedan(e).length === 0 ? { ...e, fase: 'fin', turno: null } : e)
+
+/** Mete en la partida a alguien de la sala que no estaba (entró tarde), con un personaje que no tenga nadie. */
+function unir(e: EstadoAdivina, id: string, ctx: Contexto): EstadoAdivina {
+  if (e.fase !== 'jugando' || e.jugadores.some((j) => j.id === id) || e.jugadores.length >= MAX_ADIVINA) return e
+  const s = ctx.sala.jugadores.find((j) => j.id === id && j.conectado)
+  const [p] = s ? sacar(ctx, e.dificultad, 1, e.jugadores.map((x) => x.personaje.nombre)) : []
+  if (!s || !p) return e
+  return { ...e, jugadores: [...e.jugadores, { id: s.id, nombre: s.nombre, personaje: p, acertado: null, ocultos: [], notas: [] }] }
+}
+
+/** Saca a alguien de la partida; los ocultos y el turno de los demás se recolocan. */
+function quitar(e: EstadoAdivina, i: number): EstadoAdivina {
+  if (e.fase === 'lobby' || !e.jugadores[i]) return e
+  const mover = (k: number) => (k > i ? k - 1 : k)
+  const jugadores = e.jugadores.filter((_, k) => k !== i).map((j) => ({ ...j, ocultos: j.ocultos.filter((k) => k !== i).map(mover) }))
+  const turno = e.turno === null || !jugadores.length ? null : e.turno === i ? Math.min(i, jugadores.length - 1) : mover(e.turno)
+  return terminar({ ...e, jugadores, turno })
+}
 
 const inicial = (): EstadoAdivina => ({ fase: 'lobby', dificultad: 3, jugadores: [], aciertos: 0, turno: null, verPersonajes: true, presentadorJuega: false })
 
@@ -74,7 +114,7 @@ export const adivina = definirJuego<EstadoAdivina, AccionAdivina>({
         if (ps.length < sala.length) return e
         return {
           ...e, fase: 'jugando', aciertos: 0, turno: 0,
-          jugadores: sala.map((j, i) => ({ id: j.id, nombre: j.nombre, personaje: ps[i], acertado: null, ocultos: [] })),
+          jugadores: sala.map((j, i) => ({ id: j.id, nombre: j.nombre, personaje: ps[i], acertado: null, ocultos: [], notas: [] })),
         }
       }
       case 'otro': {
@@ -86,6 +126,10 @@ export const adivina = definirJuego<EstadoAdivina, AccionAdivina>({
         if (!p) return e
         return { ...e, jugadores: e.jugadores.map((x, k) => (k === i ? { ...x, personaje: p, acertado: null } : x)) }
       }
+      case 'anadir':
+        return unir(e, String(a.id), ctx)
+      case 'quitar':
+        return quitar(e, Number(a.i))
       case 'acertado': {
         const i = Number(a.i)
         const j = e.jugadores[i]
@@ -124,6 +168,8 @@ export const adivina = definirJuego<EstadoAdivina, AccionAdivina>({
       return {
         fase: e.fase,
         enPartida: yo >= 0,
+        puedeUnirse: yo < 0 && e.fase === 'jugando' && e.jugadores.length < MAX_ADIVINA,
+        notas: mio?.notas ?? [],
         yo,
         acertado: mio?.acertado ?? null,
         // El suyo solo se ve al acertarlo o al terminar.
@@ -136,10 +182,15 @@ export const adivina = definirJuego<EstadoAdivina, AccionAdivina>({
         ),
       }
     },
-    aplicar(e, id, a) {
-      const x = a as { t?: string; i?: number; si?: boolean }
+    aplicar(e, id, a, ctx) {
+      const x = a as { t?: string; i?: number; si?: boolean; p?: unknown; r?: unknown }
+      if (x?.t === 'unirme') return unir(e, id, ctx)
       const yo = e.jugadores.findIndex((j) => j.id === id)
       if (yo < 0 || e.fase === 'lobby') return e
+      if (x?.t === 'nota' || x?.t === 'borrarNota' || x?.t === 'cambiarNota') {
+        const notas = editarNotas(e.jugadores[yo].notas, x)
+        return notas === e.jugadores[yo].notas ? e : { ...e, jugadores: e.jugadores.map((y, k) => (k === yo ? { ...y, notas } : y)) }
+      }
       if (x?.t === 'acertado') {
         const si = x.si !== false
         const j = e.jugadores[yo]
@@ -161,7 +212,9 @@ export const adivina = definirJuego<EstadoAdivina, AccionAdivina>({
   control: (e, ctx): VistaAdivinaControl => ({
     ...e,
     // Si el presentador juega, no ve ningún personaje hasta que se acierta o termina.
-    jugadores: e.jugadores.map((j) => (e.presentadorJuega && j.acertado === null && e.fase !== 'fin' ? { ...j, personaje: { nombre: '???', imagen: null }, ocultos: [] } : { ...j, ocultos: [] })),
+    jugadores: e.jugadores.map((j) => (e.presentadorJuega && j.acertado === null && e.fase !== 'fin' ? { ...j, personaje: { nombre: '???', imagen: null }, ocultos: [], notas: [] } : { ...j, ocultos: [], notas: [] })),
+    // Los de la sala que no están en la partida (para añadirlos).
+    fuera: e.fase === 'jugando' ? ctx.sala.jugadores.filter((j) => j.conectado && !e.jugadores.some((x) => x.id === j.id)).map(({ id, nombre }) => ({ id, nombre })) : [],
     conectados: ctx.sala.jugadores.filter((j) => j.conectado).length,
   }),
   publica: (e): VistaAdivinaPublica => ({
@@ -178,13 +231,15 @@ export const adivina = definirJuego<EstadoAdivina, AccionAdivina>({
 export type VistaAdivinaJugador = {
   fase: EstadoAdivina['fase']
   enPartida: boolean
+  puedeUnirse: boolean
+  notas: Nota[]
   yo: number
   acertado: number | null
   miPersonaje: Mini | null
   turno: number | null
   otros: { nombre: string; personaje: Mini | null; acertado: number | null; oculto: boolean; yo: boolean }[]
 }
-export type VistaAdivinaControl = EstadoAdivina & { conectados: number }
+export type VistaAdivinaControl = EstadoAdivina & { conectados: number; fuera: { id: string; nombre: string }[] }
 export type VistaAdivinaPublica = {
   fase: EstadoAdivina['fase']
   turno: number | null

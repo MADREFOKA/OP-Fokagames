@@ -127,3 +127,9 @@
   .ov-eq { transform-origin: bottom; animation: ov-eq 1s ease-in-out infinite; }
   @keyframes ov-eq { 0%, 100% { transform: scaleY(0.4); } 50% { transform: scaleY(1); } }
 }
+
+@layer components {
+  .ov-latido { animation: ov-latido 0.8s ease-in-out infinite; display: inline-block; }
+  @keyframes ov-latido { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.12); } }
+  @media (prefers-reduced-motion: reduce) { .ov-latido { animation: none; } }
+}

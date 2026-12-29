@@ -3,7 +3,10 @@ import { StrictMode, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import { limpiarNombre } from '../../shared/sala'
 import type { VistaPulsadorJugador } from '../../shared/juegos/pulsador'
-import { Adivina, Impostor, Linea, Recompensa } from './Cartas'
+import { Adivina, Bomba, Codigo, Impostor, Interrogatorio, Linea, Recompensa } from './Cartas'
+import type { VistaIntJugador } from '../../shared/juegos/interrogatorio'
+import type { VistaCodigoJugador } from '../../shared/juegos/codigo'
+import type { VistaBombaJugador } from '../../shared/juegos/bomba'
 import { useColorPerfil } from '../comun/perfil'
 import type { VistaLineaJugador } from '../../shared/juegos/linea'
 import type { VistaRecompensaJugador } from '../../shared/juegos/recompensa'
@@ -112,6 +115,12 @@ function Sala({ nombre, cambiarNombre }: { nombre: string; cambiarNombre: () => 
           <Pulsador v={vista.privada as VistaPulsadorJugador} jugar={jugar} />
         ) : vista.juego === 'impostor' && vista.privada ? (
           <Impostor v={vista.privada as VistaImpostorJugador} jugar={jugar} />
+        ) : vista.juego === 'interrogatorio' && vista.privada ? (
+          <Interrogatorio v={vista.privada as VistaIntJugador} jugar={jugar} />
+        ) : vista.juego === 'codigo' && vista.privada ? (
+          <Codigo v={vista.privada as VistaCodigoJugador} jugar={jugar} />
+        ) : vista.juego === 'bomba' && vista.privada ? (
+          <Bomba v={vista.privada as VistaBombaJugador} jugar={jugar} />
         ) : vista.juego === 'linea' && vista.privada ? (
           <Linea v={vista.privada as VistaLineaJugador} jugar={jugar} />
         ) : vista.juego === 'recompensa' && vista.privada ? (

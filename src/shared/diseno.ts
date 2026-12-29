@@ -184,6 +184,19 @@ export const ELEMENTOS: Record<string, Elemento[]> = {
     el('cartel', 'Cartel de Se busca', 1450, 60, 420, 600),
     el('apuestas', 'Apuestas y resultado', cx(900), 1040, 900, 300, 'abajo'),
   ],
+  interrogatorio: [
+    el('jugadores', 'Jugadores y personajes', cx(1800), 1040, 1800, 330, 'abajo'),
+    el('turno', 'Turno', cx(800), 40, 800, 110),
+  ],
+  codigo: [
+    el('tablero', 'Tablero', cx(1100), 1050, 1100, 760, 'abajo'),
+    el('marcador', 'Equipos y pista', cx(1100), 30, 1100, 140),
+  ],
+  bomba: [
+    el('categoria', 'Categoría y bomba', cx(1100), 40, 1100, 220),
+    el('respuestas', 'Respuestas', 1560, 300, 330, 520),
+    el('jugadores', 'Jugadores y vidas', cx(1700), 1040, 1700, 120, 'abajo'),
+  ],
   adivina: [
     el('jugadores', 'Jugadores y personajes', cx(1800), 1040, 1800, 330, 'abajo'),
     el('fin', 'Final', cx(900), 480, 900, 500, 'centro'),
