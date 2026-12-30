@@ -32,6 +32,8 @@ export type EstadoCodigo = {
   dificultad: 1 | 2 | 3 | 5
   /** Qué sale en el tablero (mezclado). */
   tipos: TipoCarta[]
+  /** Cuántas bombas (1 a 3; salen de las neutrales). */
+  bombas?: number
   /** El presentador también juega: el panel no enseña los colores. */
   presentadorJuega: boolean
   /** Último personaje tocado, para OBS. */
@@ -50,6 +52,7 @@ export type AccionCodigo =
   | { t: 'lobby' }
   | { t: 'dificultad'; d: 1 | 2 | 3 | 5 }
   | { t: 'tipos'; tipos: TipoCarta[] }
+  | { t: 'bombas'; n: number }
   | { t: 'presentadorJuega'; si: boolean }
 
 export const otro = (q: Equipo): Equipo => (q === 'rojo' ? 'azul' : 'rojo')
@@ -89,7 +92,7 @@ function candidatas(ctx: Contexto, tipo: TipoCarta, dificultad: number): Ficha[]
 }
 
 /** 25 cartas distintas, repartidas a partes iguales entre los tipos elegidos, y sus colores. */
-export function tablero(ctx: Contexto, dificultad: number, empieza: Equipo, tipos: TipoCarta[] = ['personaje']): Carta[] {
+export function tablero(ctx: Contexto, dificultad: number, empieza: Equipo, tipos: TipoCarta[] = ['personaje'], bombas = 1): Carta[] {
   const montones = (tipos.length ? tipos : (['personaje'] as TipoCarta[])).map((t) => barajar(candidatas(ctx, t, dificultad), ctx.azar)).filter((m) => m.length)
   const elegidas: Ficha[] = []
   const vistos = new Set<string>()
@@ -104,7 +107,8 @@ export function tablero(ctx: Contexto, dificultad: number, empieza: Equipo, tipo
       if (elegidas.length === 25) break
     }
   }
-  const colores = barajar<Color>([...Array(9).fill(empieza), ...Array(8).fill(otro(empieza)), ...Array(7).fill('neutral'), 'bomba'], ctx.azar)
+  const b = Math.max(1, Math.min(3, Math.round(bombas)))
+  const colores = barajar<Color>([...Array(9).fill(empieza), ...Array(8).fill(otro(empieza)), ...Array(8 - b).fill('neutral'), ...Array(b).fill('bomba')], ctx.azar)
   return barajar(elegidas, ctx.azar).map((x, i) => ({ ...x, color: colores[i], destapada: false }))
 }
 
@@ -163,7 +167,7 @@ export const codigo = definirJuego<EstadoCodigo, AccionCodigo>({
         if (!e.tipos) e = { ...e, tipos: ['personaje'] }
         if (a.t === 'repartir' && e.fase === 'jugando') return e
         const empieza: Equipo = ctx.azar() < 0.5 ? 'rojo' : 'azul'
-        const cartas = tablero(ctx, e.dificultad, empieza, e.tipos)
+        const cartas = tablero(ctx, e.dificultad, empieza, e.tipos, e.bombas ?? 1)
         if (cartas.length < 25) return e
         return { ...e, fase: 'jugando', cartas, empieza, turno: empieza, pista: null, ganador: null, porBomba: false, ultimo: null }
       }
@@ -179,6 +183,8 @@ export const codigo = definirJuego<EstadoCodigo, AccionCodigo>({
         return [1, 2, 3, 5].includes(a.d) ? { ...e, dificultad: a.d } : e
       case 'presentadorJuega':
         return { ...e, presentadorJuega: !!a.si }
+      case 'bombas':
+        return e.fase === 'jugando' ? e : { ...e, bombas: Math.max(1, Math.min(3, Math.round(Number(a.n) || 1))) }
       case 'tipos': {
         const tipos = (Array.isArray(a.tipos) ? a.tipos : []).filter((t): t is TipoCarta => t in TIPOS_CARTA)
         return tipos.length && e.fase !== 'jugando' ? { ...e, tipos: [...new Set(tipos)] } : e
