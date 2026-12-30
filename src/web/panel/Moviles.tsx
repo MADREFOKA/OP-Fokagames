@@ -26,7 +26,7 @@ export function PanelImpostor({ v, enviar }: { v: VistaControl; enviar: Enviar }
     <div className="space-y-4">
       <section className="panel space-y-4 p-5">
         <div className="flex flex-wrap items-center gap-3">
-          <h2 className="font-display text-xl font-bold">El impostor</h2>
+          <h2 className="font-display text-xl font-bold">Impostor</h2>
           <span className="text-sm text-niebla">
             {e.fase === 'lobby' ? `${e.conectados} móviles conectados (de ${MIN_IMPOSTOR} a ${MAX_IMPOSTOR})` : `Partida ${e.partida} · ronda ${e.ronda}`}
           </span>

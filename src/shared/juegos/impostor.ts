@@ -149,7 +149,7 @@ const inicial = (): EstadoImpostor => ({
 
 export const impostor = definirJuego<EstadoImpostor, AccionImpostor>({
   id: 'impostor',
-  nombre: 'El impostor',
+  nombre: 'Impostor',
   descripcion: 'Cartas privadas en el móvil; OBS ve solo lo público.',
   inicial,
   reiniciar: (e) => ({ ...inicial(), config: e.config }),

@@ -235,7 +235,7 @@ export function Historial({ v, enviar }: { v: VistaControl; enviar: Enviar }) {
           ))}
         </ul>
       ) : (
-        <p className="text-niebla">Aquí aparecen las partidas al terminarlas: Yonkoncurso, Quizz, Pasapalabra, Davy Back Fight, El impostor, Adivina el personaje y Adivina el opening.</p>
+        <p className="text-niebla">Aquí aparecen las partidas al terminarlas: Yonkoncurso, Quizz, Pasapalabra, Davy Back Fight, Impostor, Adivina el personaje y Adivina el opening.</p>
       )}
     </section>
   )

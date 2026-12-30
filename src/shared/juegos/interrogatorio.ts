@@ -94,7 +94,7 @@ const inicial = (): EstadoInt => ({ fase: 'lobby', jugadores: [], turno: null, e
 
 export const interrogatorio = definirJuego<EstadoInt, AccionInt>({
   id: 'interrogatorio',
-  nombre: 'El interrogatorio',
+  nombre: 'Adivina Battle Royale',
   descripcion: 'Cada uno elige el personaje que los demás tienen que adivinar, y se pregunta por turnos.',
   inicial,
   reiniciar: (e) => ({ ...inicial(), verPersonajes: e.verPersonajes, presentadorJuega: e.presentadorJuega, dificultadAzar: e.dificultadAzar }),

@@ -1,5 +1,5 @@
 import '../comun/estilos.css'
-import { StrictMode, useEffect, useState, type ButtonHTMLAttributes } from 'react'
+import { StrictMode, useEffect, useState, type ButtonHTMLAttributes, type CSSProperties } from 'react'
 import { createRoot } from 'react-dom/client'
 import { PanelAdivina, PanelImpostor } from './Moviles'
 import { PanelOpening } from './Opening'
@@ -172,12 +172,21 @@ function Contenido({ v, estado, enviar }: { v: VistaControl; estado: EstadoConex
           <BotonNav activo={pagina === 'diseno'} onClick={() => setPagina('diseno')} data-tour="diseno">
             Diseño de OBS
           </BotonNav>
-          {[...grupos, ...(sueltos.length ? [{ nombre: 'Otros', ids: [], juegos: sueltos }] : [])].map((g) =>
+          {[...grupos, ...(sueltos.length ? [{ nombre: 'Otros', color: '#9aa6b8', ids: [], juegos: sueltos }] : [])].map((g) =>
             g.juegos.length ? (
-              <div key={g.nombre} className="flex shrink-0 gap-1 lg:mt-4 lg:flex-col" role="group" aria-label={g.nombre}>
-                <p className="hidden px-2.5 pb-1 text-[0.8125rem] font-medium text-niebla/80 lg:block">{g.nombre}</p>
+              <div
+                key={g.nombre}
+                className="flex shrink-0 gap-1 border-l-2 pl-1 lg:mt-4 lg:flex-col lg:rounded-r-md lg:pt-1.5 lg:pb-1"
+                style={{ borderColor: g.color, background: `linear-gradient(90deg, ${g.color}14, transparent 70%)` }}
+                role="group"
+                aria-label={g.nombre}
+              >
+                <p className="hidden items-center gap-2 px-2 pb-1 text-[0.8125rem] font-semibold lg:flex" style={{ color: g.color }}>
+                  <span className="size-2 rounded-[2px]" style={{ background: g.color }} aria-hidden />
+                  {g.nombre}
+                </p>
                 {g.juegos.map((j) => (
-                  <BotonNav key={j.id} activo={pagina === 'juego' && v.juego === j.id} disabled={!j.disponible} onClick={() => elegir(j.id)}>
+                  <BotonNav key={j.id} color={g.color} activo={pagina === 'juego' && v.juego === j.id} disabled={!j.disponible} onClick={() => elegir(j.id)}>
                     {j.nombre}
                     {!j.disponible && <span className="ml-auto text-xs text-niebla">pronto</span>}
                   </BotonNav>
@@ -257,12 +266,13 @@ function Contenido({ v, estado, enviar }: { v: VistaControl; estado: EstadoConex
 }
 
 /** Grupos del menú lateral (por cómo se juega). */
+/** Secciones del menú; cada una con su color para distinguirlas de un vistazo. */
 const GRUPOS = [
-  { nombre: 'Concursos', ids: ['yonkoncurso', 'quizz', 'pasapalabra', 'davybackfight'] },
-  { nombre: 'Rankings', ids: ['top8', 'toplibre', 'draft'] },
-  { nombre: 'Con los móviles', ids: ['impostor', 'adivina', 'interrogatorio', 'codigo', 'bomba', 'linea', 'recompensa', 'pulsador'] },
-  { nombre: 'Con el chat', ids: ['opening', 'odle', 'votacion'] },
-  { nombre: 'En pantalla', ids: ['fichas'] },
+  { nombre: 'Concursos', color: '#e3a63b', ids: ['yonkoncurso', 'quizz', 'pasapalabra', 'davybackfight'] },
+  { nombre: 'Rankings', color: '#a98bf0', ids: ['top8', 'toplibre', 'draft'] },
+  { nombre: 'Juegos grupales', color: '#3cbfa4', ids: ['impostor', 'adivina', 'interrogatorio', 'codigo', 'bomba', 'linea', 'recompensa', 'pulsador'] },
+  { nombre: 'Con el chat', color: '#5b9cf0', ids: ['opening', 'odle', 'votacion'] },
+  { nombre: 'En pantalla', color: '#9aa6b8', ids: ['fichas'] },
 ]
 
 /** Piloto de estado, como los de una mesa de realización: rojo = en directo (OBS), verde = conectado. */
@@ -277,13 +287,14 @@ function Piloto({ encendido, rojo, aviso, titulo, children }: { encendido: boole
   )
 }
 
-function BotonNav({ activo, children, ...p }: { activo: boolean } & ButtonHTMLAttributes<HTMLButtonElement>) {
+function BotonNav({ activo, color, children, ...p }: { activo: boolean; color?: string } & ButtonHTMLAttributes<HTMLButtonElement>) {
   return (
     <button
       {...p}
+      style={activo && color ? ({ '--marca': color } as CSSProperties) : undefined}
       aria-current={activo ? 'page' : undefined}
       className={`relative flex min-h-9 shrink-0 items-center gap-2 rounded-md px-2.5 py-1.5 text-left leading-tight text-[0.9375rem] font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-45 ${
-        activo ? 'bg-tinta-2 text-papel before:absolute before:inset-y-1.5 before:left-0 before:w-[3px] before:rounded-full before:bg-sombrero' : 'text-niebla hover:bg-white/5 hover:text-papel'
+        activo ? 'bg-tinta-2 text-papel before:absolute before:inset-y-1.5 before:left-0 before:w-[3px] before:rounded-full before:bg-[var(--marca,var(--sombrero))]' : 'text-niebla hover:bg-white/5 hover:text-papel'
       }`}
     >
       {children}

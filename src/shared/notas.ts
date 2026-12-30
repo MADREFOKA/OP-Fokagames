@@ -6,6 +6,14 @@ export type Nota = { version: string; fecha: string; cambios: string[] }
 
 export const NOTAS: Nota[] = [
   {
+    version: '0.7.2',
+    fecha: '2026-12-30',
+    cambios: [
+      'Menú: cada sección tiene su color (Concursos, Rankings, Juegos grupales, Con el chat, En pantalla) para distinguirlas mejor.',
+      '«Con los móviles» pasa a llamarse «Juegos grupales». «El impostor» pasa a ser «Impostor» y «El interrogatorio», «Adivina Battle Royale».',
+    ],
+  },
+  {
     version: '0.7.1',
     fecha: '2026-12-30',
     cambios: [
