@@ -30,7 +30,7 @@ const PROXIMOS: Omit<InfoJuego, 'disponible'>[] = [
   { id: 'pasapalabra', nombre: 'Pasapalabra', descripcion: 'El rosco, para uno o de 2 a 4 concursantes.' },
   { id: 'davybackfight', nombre: 'Davy Back Fight', descripcion: 'Dos equipos, sagas y arcos de OPBD, comodines y tarjetas.' },
   { id: 'top8', nombre: 'Top 8', descripcion: 'Personajes de uno en uno para ordenar a ciegas, y Top libre.' },
-  { id: 'impostor', nombre: 'El impostor', descripcion: 'Cartas privadas en el móvil; OBS ve solo lo público.' },
+  { id: 'impostor', nombre: 'Impostor', descripcion: 'Cartas privadas en el móvil; OBS ve solo lo público.' },
   { id: 'opening', nombre: 'Adivina el opening', descripcion: 'Openings con el chat adivinando.' },
 ]
 

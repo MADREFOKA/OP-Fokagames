@@ -32,7 +32,7 @@ export function PanelInterrogatorio({ v, enviar }: { v: VistaControl; enviar: En
     <div className="space-y-4">
       <section className="panel space-y-4 p-5">
         <div className="flex flex-wrap items-center gap-2">
-          <h2 className="font-display text-xl font-bold">El interrogatorio</h2>
+          <h2 className="font-display text-xl font-bold">Adivina Battle Royale</h2>
           <span className="text-sm text-niebla">
             {e.fase === 'lobby' ? `${e.conectados} móviles conectados (mínimo ${MIN_INTERROGATORIO})` : eligiendo ? `${eligiendo} eligiendo personaje` : `${e.aciertos} acertados`}
           </span>

@@ -60,7 +60,7 @@ export function Impostor({ v, jugar }: { v: VistaImpostorJugador; jugar: (a: unk
   if (v.fase === 'lobby' || !v.enPartida)
     return (
       <div className="space-y-2">
-        <p className="font-display text-2xl font-bold">El impostor</p>
+        <p className="font-display text-2xl font-bold">Impostor</p>
         <p className="text-niebla">{v.fase === 'lobby' ? 'Esperando a que el presentador reparta las cartas…' : 'Esta partida ya ha empezado. Entras en la siguiente.'}</p>
       </div>
     )
@@ -359,7 +359,7 @@ export function Interrogatorio({ v, jugar }: { v: VistaIntJugador; jugar: (a: un
   if (v.fase === 'lobby' || !v.enPartida)
     return (
       <div className="space-y-2">
-        <p className="font-display text-2xl font-bold">El interrogatorio</p>
+        <p className="font-display text-2xl font-bold">Adivina Battle Royale</p>
         <p className="text-niebla">{v.fase === 'lobby' ? 'Esperando a que el presentador empiece…' : v.puedeUnirse ? 'La partida ya ha empezado, pero puedes entrar eligiendo tu personaje.' : 'Esta partida ya ha empezado. Entras en la siguiente.'}</p>
         {v.puedeUnirse && (
           <button className="boton boton-principal w-full py-3 text-lg" onClick={() => jugar({ t: 'unirme' })}>
