@@ -6,6 +6,14 @@ export type Nota = { version: string; fecha: string; cambios: string[] }
 
 export const NOTAS: Nota[] = [
   {
+    version: '0.7.1',
+    fecha: '2026-12-30',
+    cambios: [
+      'Código secreto: el capitán ve mucho mejor los colores. Cada carta lleva un borde grueso y un velo de su color, y las de su propio equipo se marcan más.',
+      'Código secreto: la bomba se ve oscurecida, con borde negro y 💣. Puedes poner hasta 3 bombas (salen de las neutrales). Tocar una neutral solo acaba el turno; tocar una bomba hace perder.',
+    ],
+  },
+  {
     version: '0.7.0',
     fecha: '2026-12-29',
     cambios: [

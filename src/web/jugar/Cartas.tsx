@@ -4,7 +4,7 @@ import type { VistaAdivinaJugador } from '../../shared/juegos/adivina'
 import type { VistaLineaJugador } from '../../shared/juegos/linea'
 import { todosIguales, type VistaIntJugador } from '../../shared/juegos/interrogatorio'
 import type { VistaCodigoJugador } from '../../shared/juegos/codigo'
-import { ETIQUETA_TIPO, ICONO_TIPO } from '../comun/tipos'
+import { CartaCodigo } from '../comun/CartaCodigo'
 import type { VistaBombaJugador } from '../../shared/juegos/bomba'
 import { leerCantidad, type VistaRecompensaJugador } from '../../shared/juegos/recompensa'
 
@@ -514,7 +514,6 @@ export function Interrogatorio({ v, jugar }: { v: VistaIntJugador; jugar: (a: un
 /* ───────────── Código secreto ───────────── */
 
 const FONDO_COLOR = { rojo: 'bg-[#c8323f] text-white', azul: 'bg-[#2f6fd0] text-white', neutral: 'bg-[#cdbf9e] text-[#2b2418]', bomba: 'bg-black text-white ring-1 ring-white/40' } as const
-const BORDE_COLOR = { rojo: 'ring-2 ring-[#e25563]', azul: 'ring-2 ring-[#5a92e8]', neutral: 'ring-1 ring-[#cdbf9e]/70', bomba: 'ring-2 ring-white' } as const
 
 export function Codigo({ v, jugar }: { v: VistaCodigoJugador; jugar: (a: unknown) => void }) {
   const [palabra, setPalabra] = useState('')
@@ -586,22 +585,7 @@ export function Codigo({ v, jugar }: { v: VistaCodigoJugador; jugar: (a: unknown
         {v.cartas.map((c, i) => {
           const puedo = miTurno && !v.capitan && !!v.pista && !c.destapada && !fin
           return (
-            <button
-              key={i}
-              disabled={!puedo}
-              onClick={() => confirm(`¿Tocar a ${c.nombre}?`) && jugar({ t: 'tocar', i })}
-              className={`relative overflow-hidden rounded text-[10px] leading-tight font-semibold ${c.destapada && c.color ? FONDO_COLOR[c.color] : 'bg-white/5'} ${!c.destapada && c.color ? BORDE_COLOR[c.color] : ''} ${puedo ? 'active:scale-95' : ''}`}
-            >
-              {c.imagen ? (
-                <img src={c.imagen} alt="" className={`aspect-square w-full object-cover object-top ${c.destapada ? 'opacity-35' : ''}`} />
-              ) : (
-                <span className="grid aspect-square w-full place-items-center text-xl" aria-hidden>
-                  {ICONO_TIPO[c.tipo]}
-                </span>
-              )}
-              {c.tipo !== 'personaje' && <span className="absolute left-0.5 top-0.5 rounded bg-black/60 px-1 text-[8px] uppercase">{ETIQUETA_TIPO[c.tipo]}</span>}
-              <span className="block truncate px-0.5 py-0.5">{c.nombre}</span>
-            </button>
+            <CartaCodigo key={i} c={c} propio={v.capitan ? v.equipo : null} puedo={puedo} onTocar={() => confirm(`¿Tocar a ${c.nombre}?`) && jugar({ t: 'tocar', i })} />
           )
         })}
       </div>

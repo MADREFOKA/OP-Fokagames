@@ -2,7 +2,7 @@
 import { useState } from 'react'
 import { MIN_INTERROGATORIO, type VistaIntControl } from '../../shared/juegos/interrogatorio'
 import { TIPOS_CARTA, type Equipo, type TipoCarta, type VistaCodigoControl } from '../../shared/juegos/codigo'
-import { ICONO_TIPO } from '../comun/tipos'
+import { CartaCodigo } from '../comun/CartaCodigo'
 import type { VistaBombaControl } from '../../shared/juegos/bomba'
 import type { VistaControl } from '../../shared/protocolo'
 import { Imagen } from '../comun/Imagen'
@@ -128,7 +128,6 @@ export function PanelInterrogatorio({ v, enviar }: { v: VistaControl; enviar: En
 /* ───────────── Código secreto ───────────── */
 
 const FONDO = { rojo: 'bg-[#c8323f] text-white', azul: 'bg-[#2f6fd0] text-white', neutral: 'bg-[#cdbf9e] text-[#2b2418]', bomba: 'bg-black text-white' } as const
-const BORDE = { rojo: 'ring-2 ring-[#e25563]', azul: 'ring-2 ring-[#5a92e8]', neutral: 'ring-1 ring-[#cdbf9e]/60', bomba: 'ring-2 ring-white' } as const
 
 export function PanelCodigo({ v, enviar }: { v: VistaControl; enviar: Enviar }) {
   const e = v.control.codigo as VistaCodigoControl | undefined
@@ -196,6 +195,15 @@ export function PanelCodigo({ v, enviar }: { v: VistaControl; enviar: Enviar }) 
             )
           })}
           {e.fase !== 'jugando' && <span className="text-xs text-niebla">Se mezclan a partes iguales. «Personajes» usa lo conocidos que elijas.</span>}
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="etiqueta mr-1">Bombas</span>
+          {[1, 2, 3].map((n) => (
+            <button key={n} className={opcion((e.bombas ?? 1) === n)} disabled={e.fase === 'jugando'} onClick={() => a({ t: 'bombas', n })}>
+              {n}
+            </button>
+          ))}
+          <span className="text-xs text-niebla">Salen de las neutrales: tocar una neutral solo acaba el turno; tocar una bomba hace perder la partida.</span>
         </div>
 
         {/* Equipos */}
@@ -294,29 +302,20 @@ export function PanelCodigo({ v, enviar }: { v: VistaControl; enviar: Enviar }) 
             )}
             <div className="grid grid-cols-5 gap-1.5">
               {e.cartas.map((c, i) => (
-                <button
+                <CartaCodigo
                   key={i}
-                  disabled={c.destapada || fin || !e.pista}
-                  onClick={() => confirm(`¿Tocar a ${c.nombre}?`) && a({ t: 'tocar', i })}
-                  className={`overflow-hidden rounded text-left text-xs font-semibold ${c.destapada ? FONDO[c.color] : 'bg-white/5'} ${!c.destapada && !c.oculto ? BORDE[c.color] : ''}`}
-                  title={e.pista ? 'Tocar (si lo dicen en voz alta)' : 'Primero, la pista'}
-                >
-                  {c.imagen ? (
-                    <img src={c.imagen} alt="" className={`aspect-[4/3] w-full object-cover object-top ${c.destapada ? 'opacity-35' : ''}`} />
-                  ) : (
-                    <span className="grid aspect-[4/3] w-full place-items-center text-2xl" aria-hidden>
-                      {ICONO_TIPO[c.tipo ?? 'personaje']}
-                    </span>
-                  )}
-                  <span className="block truncate px-1 py-0.5">{c.nombre}</span>
-                </button>
+                  grande
+                  c={{ ...c, color: c.oculto ? null : c.color }}
+                  puedo={!c.destapada && !fin && !!e.pista}
+                  onTocar={() => confirm(`¿Tocar a ${c.nombre}?`) && a({ t: 'tocar', i })}
+                />
               ))}
             </div>
           </>
         )}
       </section>
       <ComoSeJuega>
-        <p>Cada jugador elige equipo en su móvil y uno de cada equipo se hace capitán. El capitán ve de qué color es cada personaje: 9 del equipo que empieza, 8 del otro, 7 neutrales y 1 bomba.</p>
+        <p>Cada jugador elige equipo en su móvil y uno de cada equipo se hace capitán. El capitán ve de qué color es cada personaje: 9 del equipo que empieza, 8 del otro, 7 neutrales y 1 bomba (o hasta 3 bombas, quitándolas de las neutrales).</p>
         <p>El capitán da una pista de una palabra y un número («Espadas, 2»). Su equipo toca personajes en el móvil: si es de su color, sigue (hasta el número + 1); si es neutral o del rival, se acaba el turno; si es la bomba, pierde.</p>
         <p>Sin móviles también se juega: pon la pista y toca las cartas desde aquí.</p>
       </ComoSeJuega>

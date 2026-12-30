@@ -117,6 +117,14 @@ describe('Código secreto', () => {
     m.aplicarJugador(tocador, { t: 'tocar', i: neutral })
     expect(e<EstadoCodigo>().turno).not.toBe(s.turno)
   })
+  it('se pueden poner hasta 3 bombas, que salen de las neutrales', () => {
+    const { m, e } = sala('codigo', 0)
+    m.aplicar('codigo', { t: 'bombas', n: 3 })
+    m.aplicar('codigo', { t: 'empezar' })
+    const c = e<EstadoCodigo>().cartas
+    expect(c.filter((x) => x.color === 'bomba')).toHaveLength(3)
+    expect(c.filter((x) => x.color === 'neutral')).toHaveLength(5)
+  })
   it('tocar la bomba hace perder', () => {
     const { m, e } = sala('codigo', 0)
     m.aplicar('codigo', { t: 'empezar' })
