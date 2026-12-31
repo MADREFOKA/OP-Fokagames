@@ -509,7 +509,7 @@ export function PanelDbf({ v, enviar }: { v: VistaControl; enviar: Enviar }) {
           {e.fase === 'responder' && <Responder key={`${e.sagaIdx}-${e.turnoIdx}`} e={e} a={a} />}
           {e.fase === 'saga-fin' && <FinSaga e={e} a={a} />}
           {e.fase === 'fin' && <Fin e={e} a={a} />}
-          <details className="panel p-4 text-sm">
+          <details className="solo-completo panel p-4 text-sm">
             <summary className="cursor-pointer text-niebla">Historial ({e.historial.length})</summary>
             <ol className="mt-2 space-y-0.5">
               {[...e.historial].reverse().map((h, i) => (

@@ -6,6 +6,18 @@ export type Nota = { version: string; fecha: string; cambios: string[] }
 
 export const NOTAS: Nota[] = [
   {
+    version: '0.8.0',
+    fecha: '2026-12-31',
+    cambios: [
+      'Modo directo: botón arriba del panel que abre una ventana pequeña, siempre encima, con solo los controles de la partida. Elige el juego desde su menú.',
+      'Sonidos comunes en todos los juegos de OBS: acierto, fallo, cambio de turno, revelación, carta que se da la vuelta y explosión. Nuevo control de volumen en Diseño de OBS.',
+      'Transiciones en OBS: las cartas se dan la vuelta al destaparse, los resultados aparecen con más peso, un anillo marca a quien le toca y la bomba sacude la pantalla al explotar.',
+      'Móviles: toca un personaje para verlo a pantalla completa (Adivina el personaje y Adivina Battle Royale). En Impostor, al mantener pulsada la carta se ve en grande.',
+      'Los nombres largos ya no se cortan: pasan a dos líneas en el Código secreto, los tops, el draft, Kaizokuodle y la recompensa.',
+      'Las opciones elegidas se siguen viendo marcadas aunque la partida esté en marcha.',
+    ],
+  },
+  {
     version: '0.7.2',
     fecha: '2026-12-30',
     cambios: [

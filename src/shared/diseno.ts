@@ -21,6 +21,8 @@ export type Tema = {
   cristal: boolean
   /** Sonidos de acierto, fallo y comodines. */
   sonidos: boolean
+  /** Volumen de los sonidos en OBS, de 0 a 100. */
+  volumen?: number
 }
 
 export type Caja = { x: number; y: number; escala: number; visible: boolean }
@@ -75,6 +77,7 @@ export function limpiarTema(t: unknown, base: Tema = TEMA_DEFECTO): Tema {
     esquinas: Math.round(num(o.esquinas ?? base.esquinas, 0, 40, base.esquinas)),
     cristal: typeof o.cristal === 'boolean' ? o.cristal : base.cristal,
     sonidos: typeof o.sonidos === 'boolean' ? o.sonidos : base.sonidos,
+    volumen: Math.round(num(o.volumen ?? base.volumen ?? 80, 0, 100, 80)),
   }
 }
 

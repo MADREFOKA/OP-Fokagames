@@ -7,7 +7,7 @@ import type { Enviar } from './main'
 import { Sala } from './Sala'
 import { PresentadorJuega } from './PresentadorJuega'
 
-const opcion = (activo: boolean) => `boton ${activo ? 'boton-principal' : ''}`
+const opcion = (activo: boolean) => `boton opcion ${activo ? 'boton-principal' : ''}`
 
 const DIFICULTADES = [
   [2, 'Muy conocidos'],
@@ -123,7 +123,7 @@ export function PanelImpostor({ v, enviar }: { v: VistaControl; enviar: Enviar }
                     {c?.personaje ? <Imagen src={c.personaje.imagen} alt="" className="size-10 shrink-0 rounded text-lg" /> : null}
                     <span className="min-w-0 flex-1">
                       <span className="block truncate font-semibold">{j.nombre}</span>
-                      {c && <span className={`block truncate text-sm ${c.impostor ? 'text-red-300' : 'text-niebla'}`}>{c.impostor ? `Impostor · ${c.pista ?? c.personaje?.nombre}` : c.personaje?.nombre}</span>}
+                      {c && <span className={`line-clamp-2 break-words leading-tight text-sm ${c.impostor ? 'text-red-300' : 'text-niebla'}`}>{c.impostor ? `Impostor · ${c.pista ?? c.personaje?.nombre}` : c.personaje?.nombre}</span>}
                     </span>
                     {e.fase === 'votar' && <span className="text-sm text-niebla">{e.votado[i] ? 'ha votado' : '…'}</span>}
                   </li>
@@ -194,7 +194,7 @@ export function PanelAdivina({ v, enviar }: { v: VistaControl; enviar: Enviar })
                 <Imagen src={j.personaje.imagen} alt="" className="size-12 shrink-0 rounded text-lg" />
                 <button className="min-w-0 flex-1 text-left" onClick={() => a({ t: 'turno', i })} title="Darle el turno">
                   <span className="block truncate font-semibold">{j.nombre}</span>
-                  <span className="block truncate text-sm text-niebla">{j.personaje.nombre}</span>
+                  <span className="line-clamp-2 break-words leading-tight text-sm text-niebla">{j.personaje.nombre}</span>
                 </button>
                 {j.acertado !== null ? (
                   <button className="boton min-h-8 px-2 text-sm" onClick={() => a({ t: 'acertado', i, si: false })} title="Deshacer">

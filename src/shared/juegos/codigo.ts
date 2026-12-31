@@ -37,7 +37,7 @@ export type EstadoCodigo = {
   /** El presentador también juega: el panel no enseña los colores. */
   presentadorJuega: boolean
   /** Último personaje tocado, para OBS. */
-  ultimo: { i: number; n: number } | null
+  ultimo: { i: number; n: number; bien?: boolean } | null
 }
 
 export type AccionCodigo =
@@ -118,7 +118,7 @@ function tocar(e: EstadoCodigo, i: number): EstadoCodigo {
   const c = e.cartas[i]
   if (e.fase !== 'jugando' || !e.pista || !c || c.destapada) return e
   const cartas = e.cartas.map((x, k) => (k === i ? { ...x, destapada: true } : x))
-  const t: EstadoCodigo = { ...e, cartas, ultimo: { i, n: (e.ultimo?.n ?? 0) + 1 } }
+  const t: EstadoCodigo = { ...e, cartas, ultimo: { i, n: (e.ultimo?.n ?? 0) + 1, bien: c.color === e.turno } }
   if (c.color === 'bomba') return { ...t, fase: 'fin', ganador: otro(e.turno), porBomba: true, pista: null }
   // ¿Alguien ha descubierto ya todos los suyos? (también si el otro equipo toca el último por error)
   for (const q of ['rojo', 'azul'] as Equipo[]) if (!quedan(t, q)) return { ...t, fase: 'fin', ganador: q, pista: null }

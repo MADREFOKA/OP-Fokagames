@@ -280,7 +280,7 @@ function AjustesYonko({ e, a, medios, enviar }: { e: VistaYonkoControl; a: (x: u
   const ponerMedio = (ev: Evento, campo: 'anim' | 'sonido', valor: string) => a({ t: 'ajustes', ajustes: { medios: { [ev]: { ...medio(ev), [campo]: valor } } } })
   const enPartida = e.fase === 'pregunta' || e.fase === 'resuelta'
   return (
-    <details className="panel p-5">
+    <details className="solo-completo panel p-5">
       <summary className="cursor-pointer font-display text-xl font-bold">Ajustes</summary>
       <div className="mt-4 space-y-6">
         <EditarEscalera rondas={rondasDe(e)} bloqueada={enPartida} onGuardar={(rondas) => a({ t: 'ajustes', ajustes: { rondas } })} />

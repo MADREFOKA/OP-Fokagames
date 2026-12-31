@@ -39,7 +39,7 @@ export function Buscador({ v, alElegir, placeholder = 'Buscar personaje…', sol
             <li key={x.id}>
               <button className="flex w-full items-center gap-3 rounded-lg p-1.5 text-left hover:bg-white/10" onClick={() => elegir({ nombre: x.nombre, imagen: x.imagen, id: x.id })}>
                 <Imagen src={x.imagen} alt="" className="size-9 shrink-0 rounded text-sm" />
-                <span className="truncate">{x.nombre}</span>
+                <span className="line-clamp-2 break-words leading-tight">{x.nombre}</span>
               </button>
             </li>
           ))}
@@ -221,7 +221,7 @@ export function PanelTopLibre({ v, enviar }: { v: VistaControl; enviar: Enviar }
                 {p.imagen ? <img src={urlMedio(p.imagen)} alt="" referrerPolicy="no-referrer" className="h-11 w-16 shrink-0 rounded object-cover" /> : <span className="h-11 w-16 shrink-0 rounded border border-dashed border-white/15" />}
                 <div className="min-w-0 flex-1">
                   {p.nombre ? (
-                    <span className="block truncate font-semibold">{p.nombre}</span>
+                    <span className="line-clamp-2 break-words leading-tight font-semibold">{p.nombre}</span>
                   ) : (
                     <Buscador v={v} alElegir={(item) => a({ t: 'poner', i, item })} placeholder={`Puesto ${i + 1}: personaje o texto…`} />
                   )}

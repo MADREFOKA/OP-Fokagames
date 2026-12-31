@@ -53,7 +53,7 @@ export function Preguntas({ v, enviar, solo }: { v: VistaControl; enviar: Enviar
   const vacio = tipos.every((t) => b[t].total.every((n) => n === 0)) && (solo !== 'pasapalabra' || b.pasapalabra.length === 0) && (solo !== 'dbf' || b.dbf.total === 0)
 
   return (
-    <section className="panel space-y-3 p-5">
+    <section className="solo-completo panel space-y-3 p-5">
       <div className="flex flex-wrap items-center gap-3">
         <h2 className="font-display text-xl font-bold">Preguntas</h2>
         {solo && !vacio && (

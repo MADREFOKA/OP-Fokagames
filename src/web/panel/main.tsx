@@ -109,6 +109,13 @@ function puntoChat(c: VistaControl['sistema']['chat']) {
   return 'bg-white/30'
 }
 
+/** Modo directo: una ventana pequeña (siempre encima en la app) con solo los controles de la partida. */
+const COMPACTO = new URLSearchParams(location.search).has('compacto')
+
+function abrirDirecto() {
+  window.open('/panel?compacto=1', 'opf-directo', 'popup,width=480,height=820')
+}
+
 function Contenido({ v, estado, enviar }: { v: VistaControl; estado: EstadoConexion; enviar: Enviar }) {
   const [pagina, setPagina] = useState<'juego' | 'chat' | 'diseno'>('juego')
   const verChat = pagina === 'chat'
@@ -120,7 +127,7 @@ function Contenido({ v, estado, enviar }: { v: VistaControl; estado: EstadoConex
   }
   useColorPerfil(v.perfil.color)
   const local = ['127.0.0.1', 'localhost'].includes(location.hostname)
-  const [asistente, setAsistente] = useState(() => local && !v.primeraVez.asistente)
+  const [asistente, setAsistente] = useState(() => local && !COMPACTO && !v.primeraVez.asistente)
   const [tour, setTour] = useState(false)
   useEffect(() => {
     const abrir = (e: Event) => ((e as CustomEvent).detail === 'tour' ? (elegir(null), setTour(true)) : setAsistente(true))
@@ -132,8 +139,35 @@ function Contenido({ v, estado, enviar }: { v: VistaControl; estado: EstadoConex
   const sueltos = v.juegos.filter((j) => !GRUPOS.some((g) => g.ids.includes(j.id)))
   const obs = v.sistema.pantallas.publica
   return (
-    <div className="grid min-h-dvh grid-rows-[auto_1fr]">
-      <header className="sticky top-0 z-40 flex h-13 items-center gap-4 border-b border-filo bg-mar/95 px-4 backdrop-blur">
+    <div className={`grid min-h-dvh grid-rows-[auto_1fr] ${COMPACTO ? 'compacto' : ''}`}>
+      {COMPACTO && (
+        <header className="sticky top-0 z-40 flex h-12 items-center gap-2 border-b border-filo bg-mar/95 px-3 backdrop-blur">
+          <span className="size-2 shrink-0 rounded-full bg-sombrero shadow-[0_0_8px_var(--sombrero)]" aria-hidden />
+          <label className="sr-only" htmlFor="directo-juego">Juego</label>
+          <select
+            id="directo-juego"
+            className="campo h-8 min-w-0 flex-1 py-0 font-display text-lg font-semibold"
+            value={v.juego ?? ''}
+            onChange={(e) => elegir(e.target.value || null)}
+          >
+            <option value="">Elige un juego…</option>
+            {GRUPOS.map((g) => (
+              <optgroup key={g.nombre} label={g.nombre}>
+                {g.ids.map((id) => v.juegos.find((j) => j.id === id)).filter((j) => !!j && j.disponible).map((j) => (
+                  <option key={j!.id} value={j!.id}>
+                    {j!.nombre}
+                  </option>
+                ))}
+              </optgroup>
+            ))}
+          </select>
+          <Piloto encendido={obs > 0} rojo titulo="Fuentes de navegador de OBS conectadas">
+            OBS
+          </Piloto>
+          <Punto estado={estado} />
+        </header>
+      )}
+      <header className="solo-completo sticky top-0 z-40 flex h-13 items-center gap-4 border-b border-filo bg-mar/95 px-4 backdrop-blur">
         <button className="flex items-center gap-2.5" onClick={() => elegir(null)} aria-label="Ir a Inicio">
           <img src={logoPerfil(v.perfil)} alt="" className="size-7 object-contain" />
           <span className="font-display text-xl font-bold tracking-wide">{v.perfil.nombre || 'OP-Fokagames'}</span>
@@ -141,6 +175,9 @@ function Contenido({ v, estado, enviar }: { v: VistaControl; estado: EstadoConex
         <span className="h-5 w-px bg-filo" aria-hidden />
         <h1 className="truncate font-display text-xl font-semibold text-niebla">{titulo}</h1>
         <div className="ml-auto flex items-center gap-2" data-tour="pilotos">
+          <button className="boton h-7 px-2.5 text-[0.8125rem]" onClick={abrirDirecto} title="Ventana pequeña, siempre encima, con solo los controles de la partida">
+            Modo directo
+          </button>
           {v.spoilers.activo && (
             <button onClick={() => elegir(null)} title="Modo sin spoilers (en Inicio)">
               <span className="flex h-7 items-center gap-2 rounded-md border border-berry/50 bg-berry/10 px-2.5 text-[0.8125rem] font-semibold">Sin spoilers · cap. {v.spoilers.cap}</span>
@@ -161,8 +198,8 @@ function Contenido({ v, estado, enviar }: { v: VistaControl; estado: EstadoConex
         </div>
       </header>
 
-      <div className={`grid min-h-0 ${pagina === 'diseno' ? 'lg:grid-cols-[14.5rem_1fr]' : 'lg:grid-cols-[14.5rem_1fr_minmax(20rem,26rem)]'}`}>
-        <nav aria-label="Secciones" data-tour="menu" className="flex gap-1 overflow-x-auto border-b border-filo bg-tinta px-3 py-3 lg:sticky lg:top-13 lg:h-[calc(100dvh-3.25rem)] lg:flex-col lg:overflow-y-auto lg:border-r lg:border-b-0">
+      <div className={`grid min-h-0 ${COMPACTO ? '' : pagina === 'diseno' ? 'lg:grid-cols-[14.5rem_1fr]' : 'lg:grid-cols-[14.5rem_1fr_minmax(20rem,26rem)]'}`}>
+        <nav aria-label="Secciones" data-tour="menu" className="solo-completo flex gap-1 overflow-x-auto border-b border-filo bg-tinta px-3 py-3 lg:sticky lg:top-13 lg:h-[calc(100dvh-3.25rem)] lg:flex-col lg:overflow-y-auto lg:border-r lg:border-b-0">
           <BotonNav activo={pagina === 'juego' && v.juego === null} onClick={() => elegir(null)}>
             Inicio
           </BotonNav>
@@ -196,7 +233,7 @@ function Contenido({ v, estado, enviar }: { v: VistaControl; estado: EstadoConex
           )}
         </nav>
 
-        <main className="min-w-0 p-4 lg:p-6">
+        <main className={`min-w-0 ${COMPACTO ? 'p-3' : 'p-4 lg:p-6'}`}>
           <div className="mx-auto max-w-[68rem]">
           {pagina === 'diseno' ? (
             <PanelDiseno v={v} enviar={enviar} />
@@ -204,7 +241,7 @@ function Contenido({ v, estado, enviar }: { v: VistaControl; estado: EstadoConex
             <PanelChat v={v} enviar={enviar} />
           ) : (
             <>
-              {v.juego === null && <Inicio v={v} enviar={enviar} />}
+              {v.juego === null && (COMPACTO ? <p className="py-10 text-center text-niebla">Elige arriba el juego que vas a llevar en directo.</p> : <Inicio v={v} enviar={enviar} />)}
               {v.juego === 'fichas' && <PanelFichas v={v} enviar={enviar} />}
               {v.juego === 'votacion' && <PanelVotacion v={v} enviar={enviar} />}
               {v.juego === 'pulsador' && <PanelPulsador v={v} enviar={enviar} />}
@@ -229,7 +266,7 @@ function Contenido({ v, estado, enviar }: { v: VistaControl; estado: EstadoConex
           </div>
         </main>
 
-        {pagina !== 'diseno' && (
+        {pagina !== 'diseno' && !COMPACTO && (
           <aside className="hidden border-l border-filo p-4 lg:block" data-tour="previa">
             {(() => {
               // Si el presentador juega a Adivina el personaje y OBS enseña los personajes, la vista previa los destaparía.

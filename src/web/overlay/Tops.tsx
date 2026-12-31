@@ -17,7 +17,7 @@ export function OverlayTop8({ v }: { v: VistaTop8Publica }) {
               <span className="ov-letra size-14 text-[32px]" style={{ background: 'var(--c-acento)', color: 'var(--c-panel-solido)', borderColor: 'var(--c-acento)' }}>
                 {v.actual.n}
               </span>
-              <p className="ov-titulo min-w-0 flex-1 truncate text-[48px]">{v.actual.nombre}</p>
+              <p className="ov-titulo min-w-0 flex-1 line-clamp-2 break-words text-[48px] leading-[0.95]">{v.actual.nombre}</p>
             </div>
           </article>
         ) : null}
@@ -33,7 +33,7 @@ export function OverlayTop8({ v }: { v: VistaTop8Publica }) {
                     {i + 1}
                   </span>
                 </div>
-                <span className="ov-sombra-texto max-w-full truncate font-[Barlow_Condensed] text-[18px] font-bold uppercase tracking-wide">{x.nombre}</span>
+                <span className="ov-sombra-texto max-w-full line-clamp-2 break-words leading-tight font-[Barlow_Condensed] text-[18px] font-bold uppercase tracking-wide">{x.nombre}</span>
               </div>
             ))}
           </div>

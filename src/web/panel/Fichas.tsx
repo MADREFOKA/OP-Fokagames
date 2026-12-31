@@ -47,7 +47,7 @@ export function PanelFichas({ v, enviar }: { v: VistaControl; enviar: Enviar }) 
               <button onClick={() => accion({ t: 'elegir', ref: { tipo: r.tipo, id: r.id } })} className="flex w-full items-center gap-3 rounded-xl bg-white/5 p-2 text-left hover:bg-white/10">
                 <Imagen src={r.imagen} alt={r.nombre} className="size-12 shrink-0 rounded-lg text-xl" />
                 <span className="min-w-0">
-                  <span className="block truncate font-semibold">{r.nombre}</span>
+                  <span className="line-clamp-2 break-words leading-tight font-semibold">{r.nombre}</span>
                   <span className="block truncate text-sm text-niebla">
                     {r.tipo}
                     {r.detalle ? ` · ${r.detalle}` : ''}

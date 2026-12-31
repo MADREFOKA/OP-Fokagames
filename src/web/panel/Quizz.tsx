@@ -133,7 +133,7 @@ export function PanelQuizz({ v, enviar }: { v: VistaControl; enviar: Enviar }) {
         )}
         <Campeones lista={e.campeones} visible={e.verCampeones} accion={a} />
         <Preguntas v={v} enviar={enviar} solo="quizz" />
-        <details className="panel p-5">
+        <details className="solo-completo panel p-5">
           <summary className="cursor-pointer font-display text-xl font-bold">Ajustes</summary>
           <div className="mt-4 space-y-6">
             <EditarEscalera rondas={e.rondas ?? RONDAS} bloqueada={enPartida} onGuardar={(rondas) => a({ t: 'ajustes', rondas })} />

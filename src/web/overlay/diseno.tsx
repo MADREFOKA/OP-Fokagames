@@ -180,5 +180,7 @@ export const esSonido = (s: string) => /\.(wav|mp3|ogg|m4a)(\?|$)/i.test(s)
 /** Toca un sonido (si el tema tiene los sonidos activados). En el editor no suena nada. */
 export function sonar(src: string | undefined, tema: Tema) {
   if (!src || !tema.sonidos || EDITAR) return
-  void new Audio(fuente(src)).play().catch(() => {})
+  const a = new Audio(fuente(src))
+  a.volume = Math.max(0, Math.min(1, (tema.volumen ?? 80) / 100))
+  void a.play().catch(() => {})
 }
