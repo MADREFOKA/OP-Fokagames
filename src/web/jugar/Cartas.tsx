@@ -18,6 +18,40 @@ function Foto({ p, className = '' }: { p: Mini; className?: string }) {
   )
 }
 
+/** Personaje a pantalla completa: se abre al tocar su carta y se cierra tocando en cualquier sitio. */
+function Grande({ p, detalle, alCerrar }: { p: Mini; detalle?: string; alCerrar: () => void }) {
+  useEffect(() => {
+    const k = (e: KeyboardEvent) => e.key === 'Escape' && alCerrar()
+    addEventListener('keydown', k)
+    return () => removeEventListener('keydown', k)
+  }, [alCerrar])
+  return (
+    <div role="dialog" aria-modal="true" aria-label={p.nombre} className="jugar-grande fixed inset-0 z-50 flex flex-col items-center justify-center gap-4 bg-mar/95 p-5 backdrop-blur" onClick={alCerrar}>
+      {p.imagen ? (
+        <img src={p.imagen} alt="" className="max-h-[72dvh] w-full max-w-md rounded-2xl object-contain shadow-2xl" />
+      ) : (
+        <div className="grid aspect-square w-full max-w-sm place-items-center rounded-2xl bg-white/5 font-display text-8xl text-niebla">?</div>
+      )}
+      <p className="text-center font-display text-4xl leading-tight font-extrabold text-balance">{p.nombre}</p>
+      {detalle && <p className="text-center text-niebla">{detalle}</p>}
+      <p className="text-sm text-niebla">Toca para cerrar</p>
+    </div>
+  )
+}
+
+/** Botón que abre un personaje en grande. */
+function Ampliable({ p, detalle, children, className = '' }: { p: Mini; detalle?: string; children: React.ReactNode; className?: string }) {
+  const [abierto, setAbierto] = useState(false)
+  return (
+    <>
+      <button type="button" className={`block w-full text-left active:scale-[0.98] transition-transform ${className}`} onClick={() => setAbierto(true)} aria-label={`Ver a ${p.nombre} en grande`}>
+        {children}
+      </button>
+      {abierto && <Grande p={p} detalle={detalle} alCerrar={() => setAbierto(false)} />}
+    </>
+  )
+}
+
 /** Carta del impostor: se tapa y se destapa con el dedo, para que no la vea quien esté al lado. */
 function Carta({ v }: { v: VistaImpostorJugador }) {
   const [ver, setVer] = useState(false)
@@ -26,11 +60,34 @@ function Carta({ v }: { v: VistaImpostorJugador }) {
   return (
     <button
       className="panel w-full max-w-xs space-y-3 p-5 select-none"
-      onPointerDown={() => setVer(true)}
+      onPointerDown={(e) => {
+        // Sin perder el dedo aunque la carta grande quede encima.
+        e.currentTarget.setPointerCapture(e.pointerId)
+        setVer(true)
+        navigator.vibrate?.(15)
+      }}
+      onPointerCancel={() => setVer(false)}
       onPointerUp={() => setVer(false)}
       onPointerLeave={() => setVer(false)}
       onContextMenu={(e) => e.preventDefault()}
     >
+      {ver && (
+        <div className="jugar-grande pointer-events-none fixed inset-0 z-50 flex flex-col items-center justify-center gap-4 bg-mar p-5" aria-hidden>
+          {c.impostor && c.pista ? (
+            <>
+              <p className="text-center font-display text-5xl font-extrabold text-red-400">Eres el impostor</p>
+              <p className="etiqueta">Pista</p>
+              <p className="text-center text-3xl font-bold text-balance">{c.pista}</p>
+            </>
+          ) : c.personaje ? (
+            <>
+              {c.personaje.imagen ? <img src={c.personaje.imagen} alt="" className="max-h-[72dvh] w-full max-w-md rounded-2xl object-contain" /> : null}
+              <p className="text-center font-display text-4xl leading-tight font-extrabold text-balance">{c.personaje.nombre}</p>
+            </>
+          ) : null}
+          <p className="text-sm text-niebla">Suelta para taparla</p>
+        </div>
+      )}
       {!ver ? (
         <div className="grid aspect-[3/4] place-items-center text-niebla">
           <div className="space-y-2">
@@ -164,8 +221,12 @@ export function Adivina({ v, jugar }: { v: VistaAdivinaJugador; jugar: (a: unkno
         {v.otros.map((o, i) =>
           o.yo || o.oculto ? null : (
             <div key={i} className={`panel space-y-1 p-2 ${v.turno === i ? 'ring-2 ring-berry' : ''}`}>
-              {o.personaje && <Foto p={o.personaje} />}
-              <p className="font-bold leading-tight">{o.personaje?.nombre}</p>
+              {o.personaje && (
+                <Ampliable p={o.personaje} detalle={`El de ${o.nombre}`}>
+                  <Foto p={o.personaje} />
+                </Ampliable>
+              )}
+              <p className="font-bold leading-tight break-words">{o.personaje?.nombre}</p>
               <p className="text-xs text-niebla">
                 {o.nombre}
                 {o.acertado !== null && <span className="text-green-400"> · lo ha acertado</span>}
@@ -230,7 +291,7 @@ export function Linea({ v, jugar }: { v: VistaLineaJugador; jugar: (a: unknown) 
             <li key={x.id} className={`panel flex items-center gap-2 p-2 text-left ${revelado ? (bien ? 'ring-1 ring-acierto' : 'ring-1 ring-fallo/60') : ''}`}>
               <span className="w-5 text-center font-display font-bold text-niebla">{pos + 1}</span>
               {x.imagen ? <img src={x.imagen} alt="" className="size-11 shrink-0 rounded object-cover object-top" /> : <span className="size-11 shrink-0 rounded bg-white/5" />}
-              <span className="min-w-0 flex-1 truncate font-semibold">{x.nombre}</span>
+              <span className="min-w-0 flex-1 line-clamp-2 break-words leading-tight font-semibold">{x.nombre}</span>
               {!revelado && (
                 <span className="flex gap-1">
                   <button className="boton size-10 p-0" disabled={pos === 0} onClick={() => mover(pos, -1)} aria-label={`Subir ${x.nombre}`}>
@@ -402,10 +463,12 @@ export function Interrogatorio({ v, jugar }: { v: VistaIntJugador; jugar: (a: un
   return (
     <div className="w-full max-w-md space-y-4 text-left">
       <div className="panel flex items-center gap-3 p-3">
-        {v.miPersonaje.imagen ? <img src={v.miPersonaje.imagen} alt="" className="size-16 rounded object-cover object-top" /> : <span className="grid size-16 place-items-center rounded bg-white/5 text-2xl">?</span>}
+        <Ampliable p={v.miPersonaje} detalle="Tu personaje: los demás no lo ven" className="!w-16 shrink-0">
+          {v.miPersonaje.imagen ? <img src={v.miPersonaje.imagen} alt="" className="size-16 rounded object-cover object-top" /> : <span className="grid size-16 place-items-center rounded bg-white/5 text-2xl">?</span>}
+        </Ampliable>
         <div className="min-w-0 flex-1">
           <p className="etiqueta">Tu personaje (los demás no lo ven)</p>
-          <p className="truncate font-display text-xl font-bold">{v.miPersonaje.nombre}</p>
+          <p className="font-display text-xl leading-tight font-bold break-words">{v.miPersonaje.nombre}</p>
           <p className="text-sm text-niebla">{yo.acertadoPor ? `Te lo ha acertado ${yo.acertadoPor}` : `Llevas ${yo.puntos} ${yo.puntos === 1 ? 'punto' : 'puntos'}`}</p>
         </div>
       </div>
@@ -419,8 +482,14 @@ export function Interrogatorio({ v, jugar }: { v: VistaIntJugador; jugar: (a: un
       <div className="grid grid-cols-3 gap-2">
         {demas.map((j) => (
           <div key={j.id} className={`panel p-1.5 text-center ${j.acertadoPor ? 'ring-1 ring-acierto' : ''}`}>
-            {j.personaje?.imagen ? <img src={j.personaje.imagen} alt="" className="aspect-square w-full rounded object-cover object-top" /> : <div className="grid aspect-square w-full place-items-center rounded bg-white/5 font-display text-3xl text-niebla">?</div>}
-            <p className="mt-1 truncate text-sm font-semibold">{j.personaje?.nombre ?? (j.elegido ? '???' : 'eligiendo…')}</p>
+            {j.personaje ? (
+              <Ampliable p={j.personaje} detalle={`El de ${j.nombre}`}>
+                {j.personaje.imagen ? <img src={j.personaje.imagen} alt="" className="aspect-square w-full rounded object-cover object-top" /> : <div className="grid aspect-square w-full place-items-center rounded bg-white/5 font-display text-3xl text-niebla">?</div>}
+              </Ampliable>
+            ) : (
+              <div className="grid aspect-square w-full place-items-center rounded bg-white/5 font-display text-3xl text-niebla">?</div>
+            )}
+            <p className="mt-1 line-clamp-2 text-sm leading-tight font-semibold">{j.personaje?.nombre ?? (j.elegido ? '???' : 'eligiendo…')}</p>
             <p className="truncate text-xs text-niebla">{j.nombre}</p>
           </div>
         ))}

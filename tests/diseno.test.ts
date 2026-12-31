@@ -35,7 +35,7 @@ describe('diseño de OBS', () => {
     expect(m.vistaPublica().diseno.cajas.pregunta.x).toBe(ELEMENTOS.yonkoncurso[0].x)
     expect(m.vistaPublica().diseno.cajas.comodines.visible).toBe(false)
     m.aplicar(null, { t: 'disenoTema', tema: TEMAS[2].tema, base: true })
-    expect(m.vistaPublica().diseno.tema).toEqual(TEMAS[2].tema)
+    expect(m.vistaPublica().diseno.tema).toEqual({ ...TEMAS[2].tema, volumen: 80 })
   })
 
   it('valores raros no rompen nada', () => {

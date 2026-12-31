@@ -12,7 +12,7 @@ export function OverlayImpostor({ v }: { v: VistaImpostorPublica }) {
   return (
     <>
       <Caja id="estado">
-        <div className="ov-panel ov-entra flex items-center justify-center gap-6 px-8 py-4">
+        <div key={`${v.ronda}-${v.fase}`} className="ov-panel ov-entra flex items-center justify-center gap-6 px-8 py-4">
           <span className="ov-etiqueta">Ronda {v.ronda}</span>
           <p className="ov-titulo text-[44px]">
             {v.fase === 'ronda' ? (
@@ -34,9 +34,10 @@ export function OverlayImpostor({ v }: { v: VistaImpostorPublica }) {
           {v.jugadores.map((j, i) => (
             <div
               key={i}
-              className={`ov-panel flex items-center gap-2 px-5 py-3 transition ${j.fuera ? 'opacity-40' : ''}`}
-              style={j.impostor ? { borderColor: 'var(--c-fallo)' } : v.habla === i ? { borderColor: 'var(--c-acento)' } : undefined}
+              className={`ov-panel ov-escalon relative flex items-center gap-2 px-5 py-3 transition-opacity duration-500 ${j.fuera ? 'opacity-40' : ''}`}
+              style={{ '--i': i, ...(j.impostor ? { borderColor: 'var(--c-fallo)' } : v.habla === i ? { borderColor: 'var(--c-acento)' } : {}) } as unknown as React.CSSProperties}
             >
+              {v.habla === i && v.fase === 'ronda' && <span key={`h${v.ronda}`} className="ov-anillo" aria-hidden />}
               <span className={`ov-titulo text-[30px] ${j.fuera ? 'line-through' : ''}`}>{j.nombre}</span>
               {j.votado && <span className="ov-letra size-8 text-[18px]" style={acento}>✓</span>}
               {j.impostor && <span className="font-[Barlow_Condensed] text-[20px] font-bold uppercase" style={{ color: 'var(--c-fallo)' }}>impostor</span>}
@@ -46,7 +47,7 @@ export function OverlayImpostor({ v }: { v: VistaImpostorPublica }) {
       </Caja>
       <Caja id="resultado">
         {v.fase === 'resultado' && v.ultimo ? (
-          <div className="ov-panel ov-entra space-y-4 px-10 py-8 text-center">
+          <div key={v.ronda} className="ov-panel ov-revelar space-y-4 px-10 py-8 text-center">
             {v.ultimo.expulsado === null ? (
               <p className="ov-titulo text-[56px]">Empate: no sale nadie</p>
             ) : (
@@ -86,20 +87,25 @@ export function OverlayAdivina({ v }: { v: VistaAdivinaPublica }) {
       <Caja id="jugadores">
         <div className="flex flex-wrap items-end justify-center gap-3">
           {v.jugadores.map((j, i) => (
-            <div key={i} className="ov-entra flex w-[200px] flex-col items-center gap-1.5">
-              <div className="ov-panel relative w-full overflow-hidden p-0" style={v.turno === i ? { borderColor: 'var(--c-acento)' } : j.acertado !== null ? { borderColor: 'var(--c-acierto)' } : undefined}>
-                {j.personaje ? (
-                  <Imagen src={j.personaje.imagen} alt={j.personaje.nombre} className="aspect-[3/4] w-full text-6xl" />
-                ) : (
-                  <div className="ov-titulo grid aspect-[3/4] w-full place-items-center text-[90px] opacity-50">?</div>
-                )}
+            <div key={i} className="ov-escalon flex w-[200px] flex-col items-center gap-1.5" style={{ '--i': i } as React.CSSProperties}>
+              <div className="ov-panel relative w-full p-0" style={v.turno === i ? { borderColor: 'var(--c-acento)' } : j.acertado !== null ? { borderColor: 'var(--c-acierto)' } : undefined}>
+                {v.turno === i && <span key={`t${v.turno}`} className="ov-anillo" aria-hidden />}
+                <div className="overflow-hidden rounded-[inherit]">
+                  {j.personaje ? (
+                    <div key={j.personaje.nombre} className="ov-girar">
+                      <Imagen src={j.personaje.imagen} alt={j.personaje.nombre} className="aspect-[3/4] w-full text-6xl" />
+                    </div>
+                  ) : (
+                    <div className="ov-titulo grid aspect-[3/4] w-full place-items-center text-[90px] opacity-50">?</div>
+                  )}
+                </div>
                 {j.acertado !== null && (
-                  <span className="ov-titulo absolute left-2 top-2 grid size-9 place-items-center rounded-full text-[22px]" style={{ background: 'var(--c-acierto)', color: '#fff' }}>
+                  <span className="ov-titulo ov-revelar absolute left-2 top-2 grid size-9 place-items-center rounded-full text-[22px]" style={{ background: 'var(--c-acierto)', color: '#fff' }}>
                     {j.acertado}º
                   </span>
                 )}
                 {j.personaje && (
-                  <span className="absolute inset-x-0 bottom-0 truncate bg-black/65 px-2 py-1 text-center font-[Barlow_Condensed] text-[18px] font-bold uppercase">{j.personaje.nombre}</span>
+                  <span className="absolute inset-x-0 bottom-0 line-clamp-2 rounded-b-[inherit] bg-black/65 px-2 py-1 text-center font-[Barlow_Condensed] text-[18px] leading-tight font-bold uppercase">{j.personaje.nombre}</span>
                 )}
               </div>
               <span className={`ov-sombra-texto max-w-full truncate font-[Barlow_Condensed] text-[24px] font-bold uppercase tracking-wide ${v.turno === i ? 'ov-acento' : ''}`}>{j.nombre}</span>
@@ -109,7 +115,7 @@ export function OverlayAdivina({ v }: { v: VistaAdivinaPublica }) {
       </Caja>
       <Caja id="fin">
         {v.fase === 'fin' && ganadores.length ? (
-          <div className="ov-panel ov-entra space-y-3 px-10 py-8 text-center">
+          <div className="ov-panel ov-revelar space-y-3 px-10 py-8 text-center">
             <p className="ov-etiqueta">Orden de aciertos</p>
             {ganadores.map((j) => (
               <p key={j.nombre} className="ov-titulo text-[44px]">

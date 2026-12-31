@@ -13,13 +13,13 @@ export function OverlayInterrogatorio({ v }: { v: VistaIntPublica }) {
     <>
       <Caja id="turno">
         {v.fase === 'jugando' && v.turno !== null ? (
-          <div className="ov-panel ov-entra flex items-center justify-center gap-4 px-6 py-3">
+          <div key={v.turno} className="ov-panel ov-entra flex items-center justify-center gap-4 px-6 py-3">
             <span className="ov-etiqueta">Pregunta</span>
             <span className="ov-titulo ov-acento text-[44px]">{v.jugadores[v.turno]?.nombre}</span>
             {v.extra && <span className="font-[Barlow_Condensed] text-[22px] font-bold uppercase" style={{ color: 'var(--c-acierto)' }}>+ pregunta extra</span>}
           </div>
         ) : v.fase === 'fin' ? (
-          <div className="ov-panel ov-entra px-6 py-3 text-center">
+          <div className="ov-panel ov-revelar px-6 py-3 text-center">
             <span className="ov-titulo text-[44px]">Gana {[...v.jugadores].sort((a, b) => b.puntos - a.puntos)[0]?.nombre}</span>
           </div>
         ) : null}
@@ -27,14 +27,19 @@ export function OverlayInterrogatorio({ v }: { v: VistaIntPublica }) {
       <Caja id="jugadores">
         <div className="flex flex-wrap items-end justify-center gap-3">
           {v.jugadores.map((j, i) => (
-            <div key={i} className="flex w-[190px] flex-col items-center gap-1.5">
-              <div className="ov-panel relative w-full overflow-hidden p-0" style={v.turno === i ? { borderColor: 'var(--c-acento)' } : j.acertado ? { borderColor: 'var(--c-acierto)' } : undefined}>
+            <div key={i} className="ov-escalon flex w-[190px] flex-col items-center gap-1.5" style={{ '--i': i } as React.CSSProperties}>
+              <div className="ov-panel relative w-full p-0" style={v.turno === i ? { borderColor: 'var(--c-acento)' } : j.acertado ? { borderColor: 'var(--c-acierto)' } : undefined}>
+                {v.turno === i && <span key={`t${v.turno}`} className="ov-anillo" aria-hidden />}
+                <div className="overflow-hidden rounded-[inherit]">
                 {j.personaje ? (
-                  <Imagen src={j.personaje.imagen} alt={j.personaje.nombre} className="aspect-[3/4] w-full text-6xl" />
+                  <div key={j.personaje.nombre} className="ov-girar">
+                    <Imagen src={j.personaje.imagen} alt={j.personaje.nombre} className="aspect-[3/4] w-full text-6xl" />
+                  </div>
                 ) : (
                   <div className="ov-titulo grid aspect-[3/4] w-full place-items-center text-[80px] opacity-50">{j.elegido ? '?' : '…'}</div>
                 )}
-                {j.personaje && <span className="absolute inset-x-0 bottom-0 truncate bg-black/65 px-2 py-1 text-center font-[Barlow_Condensed] text-[18px] font-bold uppercase">{j.personaje.nombre}</span>}
+                </div>
+                {j.personaje && <span className="absolute inset-x-0 bottom-0 line-clamp-2 rounded-b-[inherit] bg-black/65 px-2 py-1 text-center font-[Barlow_Condensed] text-[18px] leading-tight font-bold uppercase">{j.personaje.nombre}</span>}
                 <span className="ov-titulo absolute right-2 top-2 grid size-9 place-items-center rounded-full bg-black/60 text-[22px]">{j.puntos}</span>
               </div>
               <span className={`ov-sombra-texto max-w-full truncate font-[Barlow_Condensed] text-[24px] font-bold uppercase ${v.turno === i ? 'ov-acento' : ''}`}>{j.nombre}</span>
@@ -63,14 +68,14 @@ export function OverlayCodigo({ v }: { v: VistaCodigoPublica }) {
           ))}
           <div className="ov-panel flex w-[380px] flex-col justify-center px-5 text-center">
             {v.ganador ? (
-              <p className="ov-titulo text-[36px]">Gana {v.nombres[v.ganador]}{v.porBomba ? ' 💣' : ''}</p>
+              <p className="ov-titulo ov-revelar text-[36px]">Gana {v.nombres[v.ganador]}{v.porBomba ? ' 💣' : ''}</p>
             ) : v.pista ? (
-              <>
+              <div key={v.pista.palabra + v.pista.numero} className="ov-entra">
                 <p className="ov-etiqueta">Pista</p>
                 <p className="ov-titulo ov-acento text-[40px] leading-none">
                   {v.pista.palabra}, {v.pista.numero || '∞'}
                 </p>
-              </>
+              </div>
             ) : (
               <p className="ov-suave text-[22px]">{v.nombres[v.turno]} piensa la pista…</p>
             )}
@@ -78,16 +83,16 @@ export function OverlayCodigo({ v }: { v: VistaCodigoPublica }) {
         </div>
       </Caja>
       <Caja id="tablero">
-        <div className="grid h-full grid-cols-5 grid-rows-5 gap-2">
+        <div className={`grid h-full grid-cols-5 grid-rows-5 gap-2 ${v.porBomba ? 'ov-sacudida' : ''}`}>
           {v.cartas.map((c, i) => (
             <div
               key={i}
-              className={`ov-panel relative flex flex-col overflow-hidden p-0 ${v.ultimo?.i === i ? 'ov-entra' : ''}`}
+              className={`ov-panel relative flex flex-col overflow-hidden p-0 ${v.ultimo?.i === i ? 'ov-girar' : ''}`}
               style={c.destapada && c.color ? { background: COLOR[c.color], borderColor: COLOR[c.color] } : undefined}
             >
               <Imagen src={c.imagen} alt={c.nombre} sinImagen={ICONO_TIPO[c.tipo]} className={`min-h-0 w-full flex-1 text-4xl ${c.destapada ? 'opacity-30' : ''}`} />
               {c.tipo !== 'personaje' && <span className="absolute left-1.5 top-1.5 rounded bg-black/60 px-1.5 text-[13px] font-bold uppercase tracking-wide">{ETIQUETA_TIPO[c.tipo]}</span>}
-              <span className={`truncate px-2 py-1 text-center font-[Barlow_Condensed] text-[19px] font-bold uppercase ${c.destapada && c.color === 'neutral' ? 'text-[#2b2418]' : ''}`}>{c.nombre}</span>
+              <span className={`line-clamp-2 px-1.5 py-1 text-center font-[Barlow_Condensed] text-[18px] leading-[1.05] font-bold uppercase ${c.destapada && c.color === 'neutral' ? 'text-[#2b2418]' : ''}`}>{c.nombre}</span>
               {c.destapada && c.color === 'bomba' && <span className="absolute inset-0 grid place-items-center text-[64px]">💣</span>}
             </div>
           ))}
@@ -103,7 +108,7 @@ export function OverlayBomba({ v }: { v: VistaBombaPublica }) {
   return (
     <>
       <Caja id="categoria">
-        <div className="ov-panel ov-entra flex h-full items-center gap-6 px-8" style={destello ? { borderColor: 'var(--c-fallo)' } : undefined} key={v.ronda}>
+        <div className={`ov-panel flex h-full items-center gap-6 px-8 ${v.fase === 'explotado' || v.fase === 'fin' ? 'ov-sacudida' : 'ov-entra'}`} style={destello ? { borderColor: 'var(--c-fallo)' } : undefined} key={`${v.ronda}-${v.fase}`}>
           <span className={`text-[84px] leading-none ${v.fase === 'jugando' ? 'ov-latido' : ''}`} aria-hidden>
             {v.fase === 'explotado' || v.fase === 'fin' ? '💥' : '💣'}
           </span>
@@ -131,7 +136,8 @@ export function OverlayBomba({ v }: { v: VistaBombaPublica }) {
       <Caja id="jugadores">
         <div className="flex flex-wrap items-end justify-center gap-2.5">
           {v.jugadores.map((j, i) => (
-            <div key={i} className={`ov-panel flex items-center gap-2 px-4 py-2.5 ${j.vidas ? '' : 'opacity-35'}`} style={j.tiene ? { borderColor: 'var(--c-acento)', boxShadow: '0 0 20px var(--c-acento)' } : undefined}>
+            <div key={i} className={`ov-panel relative flex items-center gap-2 px-4 py-2.5 transition-opacity duration-500 ${j.vidas ? '' : 'opacity-35'}`} style={j.tiene ? { borderColor: 'var(--c-acento)', boxShadow: '0 0 20px var(--c-acento)' } : undefined}>
+              {j.tiene && <span key={`b${v.tiene}${v.ronda}`} className="ov-anillo" aria-hidden />}
               {j.tiene && <span className="text-[26px]">💣</span>}
               <span className="ov-titulo text-[30px]">{j.nombre}</span>
               <span className="text-[22px]" style={{ color: 'var(--c-fallo)' }}>

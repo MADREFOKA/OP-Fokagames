@@ -53,7 +53,7 @@ export function OverlayDraft({ v }: { v: VistaDraftPublica }) {
                       {f ? <Imagen src={f.imagen} alt="" className="size-9 shrink-0 rounded text-lg" /> : <span className="size-9 shrink-0 rounded bg-white/5" />}
                       <span className="min-w-0 leading-tight">
                         <span className="ov-suave block truncate text-[13px]">{p}</span>
-                        <span className="block truncate font-[Barlow_Condensed] text-[18px] font-bold">{f?.nombre ?? '—'}</span>
+                        <span className="line-clamp-2 break-words leading-tight font-[Barlow_Condensed] text-[18px] font-bold">{f?.nombre ?? '—'}</span>
                       </span>
                     </div>
                   )
@@ -140,7 +140,7 @@ export function OverlayOdle({ v }: { v: VistaOdlePublica }) {
                 <div className="ov-panel flex min-w-0 items-center gap-2 p-1.5" style={x.acierto ? { borderColor: 'var(--c-acierto)' } : undefined}>
                   <Imagen src={x.imagen} alt="" className="size-10 shrink-0 rounded text-lg" />
                   <span className="min-w-0 leading-tight">
-                    <span className="block truncate font-[Barlow_Condensed] text-[20px] font-bold">{x.nombre}</span>
+                    <span className="line-clamp-2 break-words leading-tight font-[Barlow_Condensed] text-[20px] font-bold">{x.nombre}</span>
                     <span className="ov-suave block truncate text-[13px]">{x.quien}</span>
                   </span>
                 </div>
@@ -184,7 +184,7 @@ export function OverlayLinea({ v }: { v: VistaLineaPublica }) {
               const x = v.items[i]
               const b = v.bueno.find((y) => y.i === i)
               return (
-                <div key={i} className={`ov-panel relative flex w-[200px] flex-col items-center gap-1.5 p-2 ${b ? 'ov-entra' : revelado ? 'opacity-40' : ''}`} style={b ? { borderColor: 'var(--c-acento)' } : undefined}>
+                <div key={i} className={`ov-panel relative flex w-[200px] flex-col items-center gap-1.5 p-2 ${b ? 'ov-girar' : revelado ? 'opacity-40' : ''}`} style={b ? { borderColor: 'var(--c-acento)', animationDelay: `${pos * 110}ms` } : undefined}>
                   <Imagen src={x.imagen} alt="" className="aspect-[4/3] w-full rounded text-5xl" />
                   <p className="ov-titulo line-clamp-2 text-center text-[24px] leading-tight">{x.nombre}</p>
                   {b ? <p className="ov-acento font-[Barlow_Condensed] text-[22px] font-bold">{pos + 1}º · Cap. {b.cap}</p> : <p className="ov-suave text-[16px]">{revelado ? '?' : ''}</p>}
@@ -230,7 +230,7 @@ export function OverlayRecompensa({ v }: { v: VistaRecompensaPublica }) {
           <p className="text-[64px] leading-none font-bold tracking-[0.08em]">SE BUSCA</p>
           <Imagen src={v.personaje.imagen} alt="" className="aspect-[4/3] w-full border-4 border-[#3a2516] object-cover text-7xl" />
           <p className="mt-1 text-[22px] font-semibold tracking-[0.3em]">VIVO O MUERTO</p>
-          <p className="w-full truncate text-center text-[44px] leading-none font-bold">{v.personaje.nombre}</p>
+          <p className="w-full line-clamp-2 break-words text-balance text-center text-[44px] leading-[0.95] font-bold">{v.personaje.nombre}</p>
           <p className="min-h-[52px] text-[46px] leading-none font-bold">{v.real ? berries(n) : '???'}</p>
         </div>
       </Caja>

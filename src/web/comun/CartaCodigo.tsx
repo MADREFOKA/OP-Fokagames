@@ -62,7 +62,7 @@ export function CartaCodigo({
         </span>
       )}
       {tipo !== 'personaje' && <span className={`absolute left-0.5 top-0.5 rounded bg-black/65 px-1 uppercase text-white ${grande ? 'text-[10px]' : 'text-[8px]'}`}>{ETIQUETA_TIPO[tipo]}</span>}
-      <span className={`relative block truncate px-1 py-0.5 ${sabe && equipo ? 'text-white' : ''}`} style={sabe && equipo ? { background: `${HEX[c.color!]}cc` } : sabe && c.color === 'bomba' ? { background: '#000', color: '#fff' } : undefined}>
+      <span className={`relative line-clamp-2 min-h-[2.3em] break-words px-1 py-0.5 leading-[1.15] hyphens-auto ${sabe && equipo ? 'text-white' : ''}`} style={sabe && equipo ? { background: `${HEX[c.color!]}cc` } : sabe && c.color === 'bomba' ? { background: '#000', color: '#fff' } : undefined}>
         {c.nombre}
       </span>
     </button>

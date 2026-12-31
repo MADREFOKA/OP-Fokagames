@@ -72,13 +72,35 @@ app.whenReady().then(async () => {
     webPreferences: { contextIsolation: true, nodeIntegration: false, sandbox: true },
   })
   // Los enlaces que abren otra ventana (ayuda, OBS…) van al navegador del sistema.
-  ventana.webContents.setWindowOpenHandler(({ url }) => {
+  const externos = ({ url }: { url: string }) => {
     if (/^https?:\/\//.test(url)) void shell.openExternal(url)
-    return { action: 'deny' }
+    return { action: 'deny' as const }
+  }
+  ventana.webContents.setWindowOpenHandler(({ url }) => {
+    // «Modo directo»: el mismo panel en una ventana pequeña, siempre encima, para tenerla en una esquina mientras juegas.
+    if (url.startsWith(`http://127.0.0.1:${nucleo!.puerto}/panel?compacto`))
+      return {
+        action: 'allow',
+        overrideBrowserWindowOptions: {
+          width: 480,
+          height: 820,
+          minWidth: 360,
+          minHeight: 420,
+          title: 'OP-Fokagames · Directo',
+          backgroundColor: '#0d121c',
+          autoHideMenuBar: true,
+          alwaysOnTop: true,
+          webPreferences: { contextIsolation: true, nodeIntegration: false, sandbox: true },
+        },
+      }
+    return externos({ url })
   })
+  ventana.webContents.on('did-create-window', (w) => w.webContents.setWindowOpenHandler(externos))
   void ventana.loadURL(`http://127.0.0.1:${nucleo.puerto}/panel`)
   ventana.on('closed', () => {
     ventana = null
+    // Al cerrar el panel se cierra también la ventana de «Modo directo».
+    for (const w of BrowserWindow.getAllWindows()) if (w !== puente) w.destroy()
     puente?.destroy()
   })
 

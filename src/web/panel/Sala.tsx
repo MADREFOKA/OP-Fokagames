@@ -16,7 +16,7 @@ export function Sala({ v, enviar }: { v: VistaControl; enviar: Enviar }) {
   const local = ['127.0.0.1', 'localhost'].includes(location.hostname)
   const conectados = s.jugadores.filter((x) => x.conectado).length
   return (
-    <section className="panel space-y-4 p-5">
+    <section className="solo-completo panel space-y-4 p-5">
       <div className="flex flex-wrap items-center gap-3">
         <h2 className="font-display text-xl font-bold">Móviles de los jugadores</h2>
         <span className="text-sm text-niebla">

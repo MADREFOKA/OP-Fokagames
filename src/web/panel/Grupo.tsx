@@ -10,11 +10,11 @@ import type { Enviar } from './main'
 import { PresentadorJuega } from './PresentadorJuega'
 import { Sala } from './Sala'
 
-const opcion = (activo: boolean) => `boton ${activo ? 'boton-principal' : ''}`
+const opcion = (activo: boolean) => `boton opcion ${activo ? 'boton-principal' : ''}`
 
 function ComoSeJuega({ children }: { children: React.ReactNode }) {
   return (
-    <details className="rounded-lg border border-filo px-4 py-3 text-sm text-niebla">
+    <details className="solo-completo rounded-lg border border-filo px-4 py-3 text-sm text-niebla">
       <summary className="cursor-pointer font-semibold text-papel">Cómo se juega</summary>
       <div className="mt-2 space-y-1.5">{children}</div>
     </details>
@@ -159,7 +159,7 @@ export function PanelCodigo({ v, enviar }: { v: VistaControl; enviar: Enviar }) 
             )}
           </div>
         </div>
-        <div className="flex flex-wrap items-center gap-3">
+        <div className={`flex flex-wrap items-center gap-3 ${e.fase === 'jugando' ? 'solo-completo' : ''}`}>
           <span className="etiqueta">Personajes</span>
           {([
             [1, 'Muy conocidos'],
@@ -175,7 +175,7 @@ export function PanelCodigo({ v, enviar }: { v: VistaControl; enviar: Enviar }) 
             <PresentadorJuega si={e.presentadorJuega} onCambio={(si) => a({ t: 'presentadorJuega', si })} texto="no ves los colores de las cartas" />
           </div>
         </div>
-        <div className="flex flex-wrap items-center gap-2">
+        <div className={`flex flex-wrap items-center gap-2 ${e.fase === 'jugando' ? 'solo-completo' : ''}`}>
           <span className="etiqueta mr-1">En el tablero</span>
           {e.fase === 'jugando' ? (
             <span className="text-sm">{(e.tipos ?? ['personaje']).map((t) => TIPOS_CARTA[t]).join(', ')}</span>
@@ -196,14 +196,20 @@ export function PanelCodigo({ v, enviar }: { v: VistaControl; enviar: Enviar }) 
           })}
           {e.fase !== 'jugando' && <span className="text-xs text-niebla">Se mezclan a partes iguales. «Personajes» usa lo conocidos que elijas.</span>}
         </div>
-        <div className="flex flex-wrap items-center gap-2">
+        <div className={`flex flex-wrap items-center gap-2 ${e.fase === 'jugando' ? 'solo-completo' : ''}`}>
           <span className="etiqueta mr-1">Bombas</span>
-          {[1, 2, 3].map((n) => (
-            <button key={n} className={opcion((e.bombas ?? 1) === n)} disabled={e.fase === 'jugando'} onClick={() => a({ t: 'bombas', n })}>
-              {n}
-            </button>
-          ))}
-          <span className="text-xs text-niebla">Salen de las neutrales: tocar una neutral solo acaba el turno; tocar una bomba hace perder la partida.</span>
+          {e.fase === 'jugando' ? (
+            <span className="text-sm">{e.bombas ?? 1}</span>
+          ) : (
+            <>
+              {[1, 2, 3].map((n) => (
+                <button key={n} className={opcion((e.bombas ?? 1) === n)} onClick={() => a({ t: 'bombas', n })}>
+                  {n}
+                </button>
+              ))}
+              <span className="text-xs text-niebla">Salen de las neutrales: tocar una neutral solo acaba el turno; tocar una bomba hace perder la partida.</span>
+            </>
+          )}
         </div>
 
         {/* Equipos */}

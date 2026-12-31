@@ -33,6 +33,7 @@ import type { VistaYonkoPublica } from '../../shared/juegos/yonkoncurso'
 import type { VistaQuizzPublica } from '../../shared/juegos/quizz'
 import { Imagen } from '../comun/Imagen'
 import type { VistaPublica } from '../../shared/protocolo'
+import { SonidosJuego } from './Sonidos'
 import { Caja, EDITAR, esVideo, fuente, ProveedorDiseno, variablesTema, esSonido } from './diseno'
 
 /** Lienzo fijo de 1920×1080 escalado a la ventana: se ve igual en OBS y en la vista previa. */
@@ -179,6 +180,7 @@ function Overlay() {
       {vista.juego === 'recompensa' && vista.publica ? <OverlayRecompensa v={vista.publica as VistaRecompensaPublica} /> : null}
       {vista.juego === 'opening' && vista.publica ? <OverlayOpening v={vista.publica as VistaOpeningPublica} /> : null}
       {vista.juego === 'adivina' && vista.publica ? <OverlayAdivina v={vista.publica as VistaAdivinaPublica} /> : null}
+      {vista.juego && vista.publica ? <SonidosJuego juego={vista.juego} v={vista.publica} /> : null}
     </Lienzo>
   )
 }

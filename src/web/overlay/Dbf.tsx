@@ -65,7 +65,7 @@ function Arcos({ v }: { v: VistaDbfPublica }) {
               style={marca ? { boxShadow: `0 0 0 ${de ? 5 : 3}px ${marca}` } : undefined}
             >
               <Imagen src={x.imagen} alt={x.nombre} className="h-[130px] w-full text-6xl" />
-              <p className="ov-titulo truncate px-4 py-2 text-[30px]">{x.nombre}</p>
+              <p className="ov-titulo line-clamp-2 break-words leading-tight px-4 py-2 text-[30px]">{x.nombre}</p>
               {de && (
                 <span className="absolute left-3 top-3 rounded px-3 py-0.5 font-[Barlow_Condensed] text-[20px] font-bold uppercase text-white shadow-lg" style={{ background: de.color }}>
                   {de.nombre}

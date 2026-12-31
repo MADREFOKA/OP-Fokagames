@@ -200,7 +200,7 @@ export function PanelOpening({ v, enviar }: { v: VistaControl; enviar: Enviar })
               <span className="w-6 text-right font-display font-bold text-niebla">{i + 1}</span>
               {o.imagen ? <img src={urlMedio(o.imagen)} alt="" className="h-9 w-16 shrink-0 rounded object-cover" /> : <span className="grid h-9 w-16 shrink-0 place-items-center rounded bg-white/5">♪</span>}
               <button className="min-w-0 flex-1 text-left" onClick={() => a({ t: 'cargar', id: o.id })} title="Poner este opening">
-                <span className="block truncate font-semibold">{o.nombre}</span>
+                <span className="line-clamp-2 break-words leading-tight font-semibold">{o.nombre}</span>
                 <span className="block truncate text-sm text-niebla">
                   {o.sub || ' '}
                   {!o.audio && <span className="text-berry"> · sin audio</span>}

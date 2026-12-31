@@ -61,6 +61,14 @@ function Tema({ v, enviar }: { v: VistaControl; enviar: Enviar }) {
           <input type="checkbox" checked={t.sonidos} onChange={(e) => poner({ sonidos: e.target.checked })} />
           Sonidos en OBS
         </label>
+        <label className="flex items-center gap-3">
+          Volumen
+          <input type="range" min={0} max={100} step={5} value={t.volumen ?? 80} disabled={!t.sonidos} onChange={(e) => poner({ volumen: Number(e.target.value) })} className="w-40" />
+          <span className="w-10 text-right tabular-nums text-niebla">{t.volumen ?? 80}%</span>
+          <button type="button" className="boton" disabled={!t.sonidos} onClick={() => { const a = new Audio('/sonidos/revelar.ogg'); a.volume = (t.volumen ?? 80) / 100; void a.play().catch(() => {}) }}>
+            Probar
+          </button>
+        </label>
       </div>
     </section>
   )

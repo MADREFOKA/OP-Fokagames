@@ -17,11 +17,11 @@ const DIFICULTADES = [
   [3, 'Medios'],
   [5, 'Todos'],
 ] as const
-const opcion = (activo: boolean) => `boton ${activo ? 'boton-principal' : ''}`
+const opcion = (activo: boolean) => `boton opcion ${activo ? 'boton-principal' : ''}`
 
 function ComoSeJuega({ children }: { children: React.ReactNode }) {
   return (
-    <details className="rounded-lg border border-filo px-4 py-3 text-sm text-niebla">
+    <details className="solo-completo rounded-lg border border-filo px-4 py-3 text-sm text-niebla">
       <summary className="cursor-pointer font-semibold text-papel">Cómo se juega</summary>
       <div className="mt-2 space-y-1.5">{children}</div>
     </details>
@@ -196,7 +196,7 @@ export function PanelDraft({ v, enviar }: { v: VistaControl; enviar: Enviar }) {
                     <li key={p} className="flex items-center gap-2 text-sm">
                       {q.fichajes[j] ? <Imagen src={q.fichajes[j]!.imagen} alt="" className="size-7 shrink-0 rounded text-xs" /> : <span className="size-7 shrink-0 rounded bg-white/5" />}
                       <span className="w-20 shrink-0 truncate text-xs text-niebla">{p}</span>
-                      <span className="truncate">{q.fichajes[j]?.nombre ?? '—'}</span>
+                      <span className="line-clamp-2 break-words leading-tight">{q.fichajes[j]?.nombre ?? '—'}</span>
                     </li>
                   ))}
                 </ul>
